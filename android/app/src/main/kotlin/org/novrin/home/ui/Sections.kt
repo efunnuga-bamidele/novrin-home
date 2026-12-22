@@ -46,7 +46,7 @@ private fun ReachPane(server: Server, actions: HomeActions, open: (Page) -> Unit
     var asking by remember(server.id) { mutableStateOf(false) }
     Pane {
         Row(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp)) {
-            GlyphIcon(server.level.glyph, Modifier.padding(top = 1.dp), 20.dp, server.level.colour)
+            GlyphIcon(server.level.glyph, Modifier.padding(top = 1.dp), 20.dp.withLetters, server.level.colour)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = NovrinType.TileValue)
                 notes.forEach { Note(it) }
@@ -65,7 +65,7 @@ private fun ReachPane(server: Server, actions: HomeActions, open: (Page) -> Unit
 @Composable
 private fun Overview(server: Server, status: org.novrin.home.core.Status, twoColumns: Boolean, open: (Page) -> Unit) {
     if (server.reach == Reach.Current) Row(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        GlyphIcon(server.level.glyph, size = 24.dp, color = server.level.colour)
+        GlyphIcon(server.level.glyph, size = 24.dp.withLetters, color = server.level.colour)
         Text(server.sentence(0), style = NovrinType.HeroTitle)
     }
     Note(status.uptimeSeconds?.let { "On for ${Words.duration(it)}" } ?: "How long it has been on: not known", Modifier.grey(LocalOld.current))
@@ -116,7 +116,7 @@ fun SectionRow(page: Page, server: Server, chosen: Boolean, open: (Page) -> Unit
             Text(page.title, style = NovrinType.BodyStrong)
             Note(server.summary(page))
         }
-        server.level(page)?.let { GlyphIcon(it.glyph, Modifier.described(it.word), 20.dp, it.colour) }
+        server.level(page)?.let { GlyphIcon(it.glyph, Modifier.described(it.word), 20.dp.withLetters, it.colour) }
         if (!chosen) GlyphIcon(Glyph.Chevron)
     }
 }

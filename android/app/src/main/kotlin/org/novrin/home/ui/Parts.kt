@@ -15,10 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.novrin.home.core.Level
 import org.novrin.home.core.word
@@ -32,9 +34,12 @@ fun Modifier.grey(old: Boolean) = if (old) drawWithContent { withSaturation(0f, 
 val Level?.glyph get() = when (this) { Level.Ok -> Glyph.Check; Level.Warning -> Glyph.Warning; Level.Critical -> Glyph.Critical; Level.Unknown -> Glyph.Unknown; null -> Glyph.Refresh }
 val Level?.colour get() = when (this) { Level.Ok -> NovrinColors.Ok; Level.Warning -> NovrinColors.Attention; Level.Critical -> NovrinColors.Bad; else -> NovrinColors.Unknown }
 
+/** A symbol beside words grows with them. */
+val Dp.withLetters @Composable get() = this * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+
 /** A page that scrolls, never wider than is easy to read. */
 @Composable
-fun Scroll(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
+fun Scroll(content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopStart) {
     Column(Modifier.widthIn(max = 920.dp).fillMaxWidth().padding(NovrinSpace.Gutter), Arrangement.spacedBy(12.dp), content = content)
 }
 
@@ -54,7 +59,7 @@ fun Note(text: String, modifier: Modifier = Modifier, style: TextStyle = NovrinT
 @Composable
 fun Line(title: String, notes: List<String>, level: Level, word: String = level.word, glyph: Glyph = level.glyph, modifier: Modifier = Modifier) =
     Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp)) {
-        GlyphIcon(glyph, Modifier.padding(top = 1.dp), 20.dp, level.colour)
+        GlyphIcon(glyph, Modifier.padding(top = 1.dp), 20.dp.withLetters, level.colour)
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 Text(title, Modifier.padding(end = 12.dp), style = NovrinType.BodyStrong)
@@ -79,7 +84,7 @@ fun Chip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
 fun SymbolButton(glyph: Glyph, label: String, onClick: () -> Unit, turned: Boolean = false) = Box(
     Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).clickable(onClickLabel = label, role = Role.Button, onClick = onClick).described(label),
     Alignment.Center,
-) { GlyphIcon(glyph, if (turned) Modifier.turned(180f) else Modifier, 22.dp, NovrinColors.Text) }
+) { GlyphIcon(glyph, if (turned) Modifier.turned(180f) else Modifier, 22.dp.withLetters, NovrinColors.Text) }
 
 /** How full something is. Only drawn when it is known. */
 @Composable

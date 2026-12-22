@@ -109,7 +109,7 @@ private fun Chooser(all: List<Server>, chosen: Server, choose: (String) -> Unit,
         all.forEach { s ->
             GlassCard(Modifier.fillMaxWidth(), onClick = { isOpen = false; choose(s.id) }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GlyphIcon(s.level.glyph, size = 20.dp, color = s.level.colour)
+                    GlyphIcon(s.level.glyph, size = 20.dp.withLetters, color = s.level.colour)
                     Column { Text(s.name, style = NovrinType.BodyStrong); Note(if (s.id == chosen.id) "Shown now" else s.sentence(System.currentTimeMillis())) }
                 }
             }
@@ -125,7 +125,7 @@ private fun SideRow(page: Page, chosen: Boolean, server: Server, open: (Page) ->
             Emblem(page.emblem, size = 32.dp)
             Text(page.title, Modifier.weight(1f), style = NovrinType.BodyStrong)
             if (page == Page.Alerts && server.unseen > 0) Text("${server.unseen} new", color = NovrinColors.Attention, style = NovrinType.BodyStrong)
-            server.level(page)?.takeIf { it != org.novrin.home.core.Level.Ok }?.let { GlyphIcon(it.glyph, Modifier.grey(server.numbersAreOld), 18.dp, it.colour) }
+            server.level(page)?.takeIf { it != org.novrin.home.core.Level.Ok }?.let { GlyphIcon(it.glyph, Modifier.grey(server.numbersAreOld), 18.dp.withLetters, it.colour) }
         }
     }
     val said = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { if (chosen) stateDescription = "Shown now" }

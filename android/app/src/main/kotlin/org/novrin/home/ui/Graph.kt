@@ -92,14 +92,17 @@ fun Graph(kind: GraphKind, h: History?, now: Double?, modifier: Modifier = Modif
         }
     }
     val measurer = rememberTextMeasurer()
-    Canvas(Modifier.fillMaxWidth().padding(top = 6.dp).height(170.dp)) {
+    Canvas(Modifier.fillMaxWidth().padding(top = 6.dp).height(170.dp.withLetters)) {
         val style = NovrinType.Caption.copy(color = NovrinColors.Text2)
         val foot = measurer.measure("0", style).size.height + 4.dp.toPx()
         val floor = size.height - foot
         val domain = kind.domain(h)
         val end = maxOf(h.points.last().time, now ?: 0.0)
         val start = end - 86400
-        fun x(t: Double) = ((t - start) / 86400 * size.width).toFloat()
+        // The numbers stand beside the lines, not on them
+        val marks = roundSteps(domain).map { it to measurer.measure(kind.say(it), style, softWrap = false) }
+        val side = marks.maxOf { it.second.size.width } + 6.dp.toPx()
+        fun x(t: Double) = (side + (t - start) / 86400 * (size.width - side)).toFloat()
         fun y(v: Double) = (floor - (v - domain.start) / (domain.endInclusive - domain.start) * floor).toFloat()
         val grid = Color(0x1FFFFFFF)
         var free = 0f
@@ -109,7 +112,7 @@ fun Graph(kind: GraphKind, h: History?, now: Double?, modifier: Modifier = Modif
             val left = (x(t) - label.size.width / 2).coerceIn(0f, maxOf(0f, size.width - label.size.width))
             if (left >= free) { drawText(label, topLeft = Offset(left, floor + 4.dp.toPx())); free = left + label.size.width + 8.dp.toPx() }
         }
-        clipRect(0f, 0f, size.width, floor + 2.dp.toPx()) {
+        clipRect(side, 0f, size.width, floor + 2.dp.toPx()) {
             kind.series.forEach { s ->
                 h.pieces(s.value).forEach { piece ->
                     if (piece.size == 1) drawCircle(s.colour, 2.5.dp.toPx(), Offset(x(piece[0].time), y(piece[0].value)))
@@ -118,12 +121,9 @@ fun Graph(kind: GraphKind, h: History?, now: Double?, modifier: Modifier = Modif
                 }
             }
         }
-        roundSteps(domain).forEach { v ->
-            drawLine(grid, Offset(0f, y(v)), Offset(size.width, y(v)), 1f)
-            val label = measurer.measure(kind.say(v), style, softWrap = false)
-            val top = (y(v) - label.size.height).coerceAtLeast(0f)
-            drawRect(Color(0xB3072A35), Offset(0f, top), androidx.compose.ui.geometry.Size(label.size.width + 6.dp.toPx(), label.size.height.toFloat()))
-            drawText(label, topLeft = Offset(2.dp.toPx(), top))
+        marks.forEach { (v, label) ->
+            drawLine(grid, Offset(side, y(v)), Offset(size.width, y(v)), 1f)
+            drawText(label, topLeft = Offset(0f, (y(v) - label.size.height / 2).coerceIn(0f, maxOf(0f, floor - label.size.height))))
         }
     }
 }
