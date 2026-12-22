@@ -1,0 +1,26 @@
+# Novrin Home for Android
+
+**Not finished.** So far this folder holds the build, the look (dark teal), the app icon and the encrypted file for the
+token. The app opens and shows only its name. Pairing, the screens and the alerts are not built yet.
+What the app will do is in `../docs/design.md`.
+
+## Build it
+
+You need Java 17 and the Android SDK with `platforms/android-35` and `build-tools/34.0.0`.
+
+    export JAVA_HOME=<your Java 17>
+    export ANDROID_HOME=<your Android SDK>
+    ./gradlew testDebugUnitTest
+    ./gradlew assembleDebug assembleRelease
+
+Test pictures are written to `app/build/outputs/roborazzi`. The version number comes from `../VERSION`.
+Gradle never downloads parts of the Android SDK here (`android.builder.sdkDownload=false`): it stops and names what is missing.
+
+The other Novrin apps use newer build tools (Android Gradle Plugin 9.5.3), which need `build-tools/36.0.0`. With that
+installed, this app can move to the same versions: see `gradle/libs.versions.toml`.
+
+## Signing
+
+Without these variables `assembleRelease` makes an unsigned APK, which Android does not install:
+`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+Never put a key or a password in this folder.
