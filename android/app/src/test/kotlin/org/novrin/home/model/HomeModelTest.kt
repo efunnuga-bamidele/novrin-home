@@ -70,6 +70,16 @@ class HomeModelTest {
         assertEquals(Problem.NotReached, problem { model.pair("10.0.0.9", home.code) })
     }
 
+    @Test fun `the address that is shown can be used to pair again`(): Unit = run {
+        phone.dial.servers += mapOf("server.local" to shed, "fd00::1" to home)
+        for ((typed, label) in listOf("server.local:9000" to "server.local:9000", "[fd00::1]:9000" to "[fd00::1]:9000", "fd00::1" to "[fd00::1]")) {
+            val server = server(model.pair(typed, home.code))
+            assertEquals(label, server.address.label)
+            assertEquals(server.id, model.pair(server.address.label, home.code))
+            assertEquals(server.address, server(server.id).address)
+        }
+    }
+
     @Test fun `without the right proof nothing stays on the phone`(): Unit = run {
         home.knowsTheCode = false
         assertEquals(Problem.NotProven, problem { model.pair("10.0.0.1", home.code) })
