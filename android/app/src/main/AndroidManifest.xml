@@ -4,8 +4,20 @@
     <!-- Talks only to the user's own server at home, only over HTTPS. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- New alerts while the app is closed, only after the user turned them on: the job comes back after a restart
+         of the phone and waits for a network. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Only to read the QR code of a server. A link or a typed code does the same without a camera. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- No backups and no move to a new phone: the token stays in this phone (noBackupFilesDir, encrypted). -->
     <application
+        android:name=".HomeApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
@@ -16,11 +28,23 @@
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Any web page can open one of these: MainActivity only shows it and asks. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="novrinhome" android:host="pair" />
+            </intent-filter>
         </activity>
+        <service
+            android:name=".alerts.AlertJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

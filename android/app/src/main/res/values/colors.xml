@@ -2,4 +2,6 @@
 <resources>
     <!-- The window behind Compose: the backdrop's darkest stop. -->
     <color name="novrin_window">#051B23</color>
+    <!-- Tints the notification icon: Home's main teal. -->
+    <color name="novrin_notification">#2AA195</color>
 </resources>

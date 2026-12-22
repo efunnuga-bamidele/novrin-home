@@ -1,7 +1,7 @@
 # Novrin Home for Android
 
-**Not finished.** So far this folder holds the build, the look (dark teal), the app icon and the encrypted file for the
-token. The app opens and shows only its name. Pairing, the screens and the alerts are not built yet.
+**Not finished.** The app opens and shows only its name: the screens are not built yet. Behind them everything is
+there: pairing, several servers, the state of each one (`model/HomeModel.kt`) and the alerts in the background (`alerts/`).
 What the app will do is in `../docs/design.md`.
 
 ## Build it
