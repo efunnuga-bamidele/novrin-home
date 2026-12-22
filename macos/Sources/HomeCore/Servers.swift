@@ -18,6 +18,8 @@ struct Remembered: Codable, Sendable, Equatable {
     var reached: Date?
     /// Alerts up to this one were told, or were there before pairing.
     var highestAlert: Int?
+    /// These were over before anybody was told.
+    var passedAlerts: [Int]?
 }
 
 public protocol TokenStore: Sendable {

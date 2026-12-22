@@ -173,6 +173,7 @@ public struct Timing: Sendable {
     @ObservationIgnored private let notifier: any AlertNotifier
     @ObservationIgnored private let timing: Timing
     @ObservationIgnored private var highestAlert: Int?
+    @ObservationIgnored private var passedAlerts: [Int] = []
     @ObservationIgnored private var counted: Status.AlertCount?
     /// When the server's own time last changed.
     @ObservationIgnored private var measured: (time: Double, at: ContinuousClock.Instant)?
@@ -188,7 +189,7 @@ public struct Timing: Sendable {
     init(_ saved: SavedServer, folder: AppFolder, tokens: any TokenStore, notifier: any AlertNotifier, timing: Timing) {
         (id, self.saved, self.tokens, self.notifier, self.timing) = (saved.id, saved, tokens, notifier, timing)
         memory = JSONStore(folder: folder, name: "last-\(saved.id.uuidString).json")
-        if case .value(let last)? = try? memory.load() { (status, reached, highestAlert) = (last.status, last.reached, last.highestAlert) }
+        if case .value(let last)? = try? memory.load() { (status, reached, highestAlert, passedAlerts) = (last.status, last.reached, last.highestAlert, last.passedAlerts ?? []) }
     }
 
     // MARK: Asking again and again
@@ -232,7 +233,7 @@ public struct Timing: Sendable {
             (status, reached) = (new, asked)
             state = measured!.at.duration(to: .now) > timing.stuck ? .notMeasuredSince(Date(timeIntervalSince1970: new.time)) : .current
             fade()
-            if isWatched || alerts == nil || new.alerts != counted, let list = try? await client.alerts(), !closed {
+            if isWatched || alerts == nil || new.alerts != counted || !passedAlerts.isEmpty, let list = try? await client.alerts(), !closed {
                 counted = new.alerts
                 await take(list)
             }
@@ -252,19 +253,25 @@ public struct Timing: Sendable {
     private func take(_ list: [HomeAlert]) async {
         alerts = list.sorted { ($0.isOpen ? 1 : 0, $0.id) > ($1.isOpen ? 1 : 0, $1.id) }
         let top = list.map(\.id).max() ?? 0
-        guard let known = highestAlert else { highestAlert = top; return remember() }
-        guard top != known else { return }
-        highestAlert = top
+        let untold = alerts!.filter { a in
+            // The first look says nothing about what is open already
+            guard let known = highestAlert else { return !a.isOpen }
+            // Lower numbers: the server's list began anew or was put back, so nothing says which of these were told
+            return top < known ? a.seen == false : a.id > known || passedAlerts.contains(a.id)
+        }
+        let news = untold.filter(\.isOpen)
+        // The server opens an alert again, with its old number, when it comes back within half an hour
+        let passed = untold.filter { a in a.ended.map { (status?.time ?? 0) - $0 < 3600 } ?? false }.map(\.id)
+        guard top != highestAlert || passed != passedAlerts else { return }
+        (highestAlert, passedAlerts) = (top, passed)
         remember()
-        // Lower numbers: the server's list began anew or was put back, so nothing says which of these were told
-        let news = alerts!.filter { $0.isOpen && (top > known ? $0.id > known : $0.seen == false) }
         // Saved first: a crash in between loses one notification, but never repeats one
         for n in AlertNotice.about(news, server: id, name: name) { await notifier.post(n) }
     }
 
     private func remember() {
         writtenAt = Date()
-        try? memory.save(Remembered(status: status, reached: reached, highestAlert: highestAlert))
+        try? memory.save(Remembered(status: status, reached: reached, highestAlert: highestAlert, passedAlerts: passedAlerts))
     }
 
     func connect() async throws -> Client {

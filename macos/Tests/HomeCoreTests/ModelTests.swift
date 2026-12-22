@@ -209,6 +209,30 @@ final class ShyTokens: TokenStore, @unchecked Sendable {
         #expect(told.notices.count == 2)
     }
 
+    @Test func anAlertThatWasOverIsToldWhenItOpensAgain() async throws {
+        let s = try FakeServer(), m = mac.open(), server = try await m.pair(s.link)
+        await server.poll()
+        let time = server.status!.time
+        func list(_ ended: String) throws {
+            try s.write(#"{"alerts":[{"id":19,"level":"warning","title":"Disk full","message":"m","started":1,"ended":\#(ended),"seen":false}]}"#, to: "alerts.json")
+        }
+        try list("\(Int(time) - 60)")
+        m.windowIsVisible = true
+        await server.poll()
+        #expect(mac.told.notices.isEmpty)
+        m.windowIsVisible = false
+        try list("null")
+        await server.poll()
+        await server.poll()
+        #expect(mac.told.notices.map(\.title) == ["Disk full"])
+        m.windowIsVisible = true
+        try list("\(Int(time) - 30)")
+        await server.poll()
+        try list("null")
+        await server.poll()
+        #expect(mac.told.notices.count == 1, "told before: opening and closing all day is not news")
+    }
+
     @Test func aHiddenWindowStillLearnsOfNewAlerts() async throws {
         let s = try FakeServer(), m = mac.open()
         let server = try await m.pair(s.link)
