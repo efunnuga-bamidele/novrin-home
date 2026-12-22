@@ -1,6 +1,6 @@
 // The program behind the page: window, tray, links, notifications. The page is web/, shown under app://home/.
 "use strict";
-const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, protocol, safeStorage, session, Tray } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, powerMonitor, protocol, safeStorage, session, Tray } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -8,11 +8,11 @@ const alerts = require("./alerts");
 const { createBridge } = require("./bridge");
 const client = require("./client");
 const { addressOf, parseLink } = require("./pairing");
-const { WEB, sentence } = require("./shared");
+const { WEB, standing } = require("./shared");
 const { createStart, BACKGROUND } = require("./start");
 const { openStore } = require("./store");
 
-const HOME = "app://home/", EVERY = 30_000;
+const HOME = "app://home/", EVERY = 30_000, OLD_AFTER = 90; // the tray's numbers are old after three looks without an answer
 const ICON = path.join(__dirname, "../assets/icon.png");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 const HEADERS = {
@@ -43,7 +43,7 @@ const systemAsk = async (win, options) => (await (win ? dialog.showMessageBox(wi
 
 /** `hidden` never shows a window or tray, `notify` and `ask` replace the system's: for scripts/try.js. */
 function start({ hidden = false, notify = systemNotify, ask = systemAsk } = {}) {
-  let win = null, tray = null, store, answer, starter, loaded = null, quitting = false, asking = false, looking = false;
+  let win = null, tray = null, store, answer, starter, drawn = null, loaded = null, quitting = false, asking = false, looking = false;
 
   app.setName("Novrin Home");
   app.setAppUserModelId("org.novrin.home.desktop");
@@ -114,15 +114,22 @@ function start({ hidden = false, notify = systemNotify, ask = systemAsk } = {}) 
   /* ---------------- tray and alerts ---------------- */
 
   function trayMenu() {
-    const all = store.all();
+    const all = store.all(), now = Math.floor(Date.now() / 1000);
     return [
-      ...all.map((one) => ({ label: `${one.name}: ${one.last ? sentence(one.last.status) : "Not reached yet"}`.replaceAll("&", "&&"), click: () => show({ show: "overview", server: one.id }) })),
+      ...all.map((one) => ({ label: `${one.name}: ${standing(one.last ?? {}, now, OLD_AFTER).text}`.replaceAll("&", "&&"), click: () => show({ show: "overview", server: one.id }) })),
       ...(all.length ? [{ type: "separator" }] : []),
       { label: "Open Novrin Home", click: () => show() },
       { label: "Quit", click: () => quit() },
     ];
   }
-  const drawTray = () => tray?.setContextMenu(Menu.buildFromTemplate(trayMenu()));
+  /** Only when it says something else: a new menu closes the one that is open. */
+  function drawTray() {
+    if (!tray) return;
+    const items = trayMenu(), says = JSON.stringify([items, store.all().map(({ id }) => id)]);
+    if (says === drawn) return;
+    drawn = says;
+    tray.setContextMenu(Menu.buildFromTemplate(items));
+  }
 
   async function look() {
     if (looking) return;
@@ -150,7 +157,7 @@ function start({ hidden = false, notify = systemNotify, ask = systemAsk } = {}) 
     store = openStore(app.getPath("userData"), safeStorage);
     starter = createStart({ app });
     starter.prepare();
-    answer = createBridge({ store, start: starter, name: computerName(), paired: () => look() });
+    answer = createBridge({ store, start: starter, name: computerName(), paired: () => look(), asked: () => drawTray() });
     if (!hidden) {
       tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "../assets/tray.png")));
       tray.setToolTip("Novrin Home");
@@ -158,6 +165,7 @@ function start({ hidden = false, notify = systemNotify, ask = systemAsk } = {}) 
       drawTray();
     }
     setInterval(look, EVERY);
+    powerMonitor.on("resume", () => { drawTray(); look(); });
     look();
     const link = linkIn(process.argv);
     if (link) openLink(link); else if (!process.argv.includes(BACKGROUND)) await show();

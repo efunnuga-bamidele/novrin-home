@@ -72,12 +72,21 @@ export function serviceWord(service) {
   return UNKNOWN;
 }
 
-/** The hottest sensor among those with the worst level. */
+/** The hottest sensor among those with the worst level. It need not be the warmest of all: sensorWord says which it is. */
 export function mainTemperature(list) {
   const order = ['unknown', 'ok', 'warning', 'critical'];
   return [...(list ?? [])].filter((t) => known(t.celsius))
     .sort((a, b) => order.indexOf(levelOf(b.level)) - order.indexOf(levelOf(a.level)) || b.celsius - a.celsius)[0] ?? null;
 }
+
+export function sensorWord(sensor, list) {
+  if (list.length === 1) return `${sensor.name}, the only sensor`;
+  if (list.every((t) => known(t.celsius) && t.celsius <= sensor.celsius)) return `${sensor.name}, the warmest sensor`;
+  return bad(sensor) ? `${sensor.name}, the sensor that needs attention` : sensor.name;
+}
+
+/** When the last good backup was, as `show` writes times. Set up and never run is something else than not known. */
+export const lastBackup = (b, show) => (known(b.last_ok) ? show(b.last_ok) : bad(b) ? 'No backup yet' : UNKNOWN);
 
 /** Every part the server calls a warning or a problem, problems first. */
 export function attention(status) {
@@ -89,7 +98,7 @@ export function attention(status) {
   for (const t of status.temperatures ?? []) add('temperatures', t, t.name, celsius(t.celsius));
   for (const s of status.services ?? []) add('services', s, s.name, s.detail || serviceWord(s));
   add('vpn', status.vpn, 'VPN', status.vpn?.enabled === false ? 'Switched off' : 'Not as it should be');
-  for (const b of status.backups ?? []) add('backups', b, b.name, `Last good backup: ${moment(b.last_ok, status.time)}`);
+  for (const b of status.backups ?? []) add('backups', b, b.name, lastBackup(b, (time) => `Last good backup: ${moment(time, status.time)}`));
   add('overview', status.updates, 'Updates', `Next: ${status.updates?.next_run ?? UNKNOWN}`);
   return found.sort((a, b) => (b.level === 'critical') - (a.level === 'critical'));
 }
@@ -101,6 +110,29 @@ export function sentence(status) {
   if (level === 'ok') return 'Everything is fine';
   const n = attention(status).length;
   return n === 0 ? 'Something needs attention' : n === 1 ? '1 thing needs attention' : `${n} things need attention`;
+}
+
+/* How old the numbers are. `at`: when they were asked for; `moved`: when an answer first had this `time`. Both by the clock of
+   this computer, so the clock of the server is never compared with it. */
+export const OLD_AFTER = 30;
+const STILL_AFTER = 180;
+export const movedAt = (before, status, asked) => (before?.status && before.status.time === status.time ? before.moved ?? before.at : asked);
+
+/**
+ * What can be said about a server now, for the window and the tray. `live`: it answered since the program started or the server was chosen.
+ * `text` is the sentence, `old` says that the numbers are not those of now, `kind` why.
+ */
+export function standing({ status, at, moved, problem, live }, now, oldAfter = OLD_AFTER) {
+  const old = (kind, text) => ({ kind, text, old: true });
+  if (problem?.kind === 'certificate') return old('certificate', 'This is not the server you paired with');
+  if (problem?.kind === 'unauthorized') return old('unauthorized', 'Pair again');
+  const away = ['unreachable', 'slow'].includes(problem?.kind), forbidden = problem?.kind === 'forbidden';
+  if (problem && !status) return old('problem', forbidden ? 'Not from here' : away ? 'Not reached yet' : 'That did not work');
+  if (problem) return old('problem', `${away || forbidden ? 'Not reached' : 'No new numbers'} since ${moment(at, now)}`);
+  if (!status) return old('loading', 'Loading…');
+  if (at - (moved ?? at) > STILL_AFTER) return old('still', `The server has not measured since ${moment(known(status.time) ? status.time : moved, now)}`);
+  if (!live || Math.abs(now - at) > oldAfter) return old('old', `Numbers from ${moment(at, now)}`);
+  return { kind: 'live', text: sentence(status), old: false };
 }
 
 /** Open alerts first, then newest first. */
