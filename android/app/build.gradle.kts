@@ -67,6 +67,13 @@ android {
             test.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
             test.systemProperty("roborazzi.test.record", "true")
             test.systemProperty("roborazzi.outputDir", layout.buildDirectory.dir("outputs/roborazzi").get().asFile.absolutePath)
+            // The shared sample answers, and the core's sources for the test that keeps them free of Android types.
+            val fixtures = rootProject.layout.projectDirectory.dir("../fixtures")
+            val coreSources = layout.projectDirectory.dir("src/main/kotlin/org/novrin/home/core")
+            test.systemProperty("novrin.fixtures", fixtures.asFile.absolutePath)
+            test.systemProperty("novrin.coreSources", coreSources.asFile.absolutePath)
+            test.inputs.dir(fixtures).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
+            test.inputs.dir(coreSources).withPropertyName("coreSources").withPathSensitivity(PathSensitivity.RELATIVE)
             test.testLogging {
                 events("skipped", "failed")
                 exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
@@ -86,6 +93,9 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.zxing.embedded)
     implementation(libs.zxing.core)
 
@@ -93,6 +103,8 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.junit.vintage.engine)
+    testImplementation(libs.okhttp.tls)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
