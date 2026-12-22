@@ -78,11 +78,9 @@ struct QuestionView: View {
         case .pairAnother(let address):
             head(address.isEmpty ? "Pair another server" : "Pair again", "On the server, run: novrin-home-server pair")
             PairForm(navigation: navigation, prefilled: address) { navigation.close() }
-        case .forget(let id):
-            if let s = navigation.model.servers.first(where: { $0.id == id }) {
-                head("Forget \(s.name)?", "Its numbers and its key are removed from this Mac. To see it again, you pair again.")
-                buttons("Forget") { await navigation.forget(s) }
-            }
+        case .forget(let id, let name):
+            head("Forget \(name)?", "Its numbers and its key are removed from this Mac. To see it again, you pair again.")
+            buttons("Forget") { if let s = navigation.model.servers.first(where: { $0.id == id }) { await navigation.forget(s) } else { navigation.close() } }
         case .remove(let app, let id):
             if let s = navigation.model.servers.first(where: { $0.id == id }) {
                 head("Remove \(app.name ?? "this app")?", "It can no longer ask \(s.name) for anything until it is paired again.")
@@ -102,5 +100,6 @@ struct QuestionView: View {
             if navigation.isBusy { ProgressView().controlSize(.small) }
         }
         .buttonStyle(.chip).disabled(navigation.isBusy)
+        if let m = navigation.message { Note(m) }
     }
 }

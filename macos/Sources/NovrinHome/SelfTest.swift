@@ -225,6 +225,10 @@ import SwiftUI
         await expect("a refused key: pair again") { server.state == .pairAgain }
         await shoot("10 pair again")
         try s.write("ok", "mode")
+        navigation.ask(.pairAnother(address: ""))
+        app.application(NSApp, open: [s.link(code)])
+        if case .pair = navigation.question { say("a link takes the place of the pairing form", true) } else { say("a link takes the place of the pairing form", false) }
+        navigation.close()
         navigation.ask(.pairAnother(address: server.address.label))
         await rest()
         await pair(address, code, w)
@@ -241,7 +245,7 @@ import SwiftUI
         say("it opens again", w.isVisible)
 
         let logouts = s.log.filter { $0.contains("logout") }.count
-        navigation.ask(.forget(model.servers[0].id))
+        navigation.ask(.forget(model.servers[0].id, name: model.servers[0].name))
         await rest()
         await confirm()
         await expect("forgotten") { navigation.question == nil && model.servers.isEmpty && navigation.message == nil }

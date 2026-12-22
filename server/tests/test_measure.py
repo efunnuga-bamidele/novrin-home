@@ -285,6 +285,33 @@ LoadState=loaded\\nActiveState=activating\\nSubState=auto-restart\\n\\nLoadState
         self.program("novrin-server", GOOD.replace('"active":null', '"active":"active"'))
         self.assertNotIn("critical", [s["level"] for s in m.slow()[0]["services"] if s["id"] == "jellyfin"])
 
+    def test_service_that_never_finishes_starting(self):
+        m = measure.Measurer(config.Config({"services": ["loop.service"]}))
+        self.program("systemctl", "printf 'LoadState=loaded\\nActiveState=activating\\nSubState=start\\n'")
+        looks = [m.slow()[0]["services"][0] for _ in range(measure.STARTING_ROUNDS)]
+        self.assertEqual([s["running"] for s in looks], [None] * (measure.STARTING_ROUNDS - 1) + [False])
+        self.assertEqual((looks[0]["level"], looks[-1]["level"]), ("unknown", "critical"))
+
+    def test_the_helper_names_devices_while_the_vpn_is_off(self):
+        place = os.path.join(self.temp, "root", "run", "novrin-home-ask")
+        os.makedirs(place)
+        self.set_env("NOVRIN_HOME_ROOT", os.path.join(self.temp, "root"))
+        self.program("novrin-server", '[ "$1" = vpn ] && printf "enabled=no\\ndevices=2\\npeer.phone.key=a=b=\\npeer.my.tab.address=10.0.0.3\\n"')
+        subprocess.run([os.path.join(SERVER, "novrin-home-ask"), place], check=True, env=dict(os.environ))
+        self.assertEqual(sorted(d["name"] for d in self.slow()[0]["vpn"]["devices"]), ["My.tab", "Phone"])
+        with open(os.path.join(place, "vpn")) as file:
+            kept = file.read()
+        self.assertFalse("10.0.0.3" in kept or "a=b" in kept, kept)
+
+    def test_backup_disk_that_is_back_is_not_called_missing(self):
+        go_on, answers = threading.Event(), [(None, measure.MISSING)]
+        m = measure.Measurer(config.Config({"backups": [{"name": "Photos", "path": "/x"}]}))
+        m.backup_wait = 0.05
+        with mock.patch.object(measure, "newest_file", lambda path: answers.pop() if answers else (go_on.wait(10), (None, None))[1]):
+            m.slow()
+            self.assertEqual(m.slow()[0]["backups"][0]["detail"], "Still looking through the folder")
+            go_on.set()
+
     def test_vpn_devices_that_are_not_told(self):
         self.program("novrin-server", GOOD)
         m = measure.Measurer(config.Config())

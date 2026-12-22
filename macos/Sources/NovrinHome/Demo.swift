@@ -13,7 +13,7 @@ import SwiftUI
         case "link": navigation.open(URL(string: "novrinhome://pair?h=192.168.1.10&p=8686&f=\(String(repeating: "a", count: 64))&c=ABCDEFGHJK")!)
         case "badlink": navigation.open(URL(string: "novrinhome://pair?h=192.168.1.10")!)
         case "another": navigation.ask(.pairAnother(address: ""))
-        case "forget": navigation.ask(.forget(s.id))
+        case "forget": navigation.ask(.forget(s.id, name: s.name))
         case "remove": if let d = s.devices?.last { navigation.ask(.remove(d, s.id)) }
         default: print("BAD  no such question: \(what)")
         }

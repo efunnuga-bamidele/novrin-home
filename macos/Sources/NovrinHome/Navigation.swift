@@ -8,7 +8,8 @@ import HomeCore
         case pair(PairLink)
         case badLink
         case pairAnother(address: String)
-        case forget(UUID)
+        /// With its name: the server leaves the list before the question closes.
+        case forget(UUID, name: String)
         case remove(PairedApp, UUID)
     }
 
@@ -39,9 +40,10 @@ import HomeCore
     }
     func close() { if !isBusy { (question, problem) = (nil, nil) } }
 
-    /// A second link never takes the place of a question that is open: people would answer another one than they read.
+    /// A link never takes the place of a question with a yes: people would answer another one than they read.
     func open(_ url: URL) {
-        guard question == nil else { return message = "Another link was opened meanwhile. Open it again after this question." }
+        let isAsking = switch question { case .pair, .forget, .remove: true; case .badLink, .pairAnother, nil: false }
+        guard !isAsking, !isBusy else { return message = "A pairing link was opened meanwhile. Open it again when this is done." }
         ask(PairLink(url.absoluteString).map(Question.pair) ?? .badLink)
     }
     func open(server: UUID?) { (chosen, section) = (server ?? chosen, "alerts") }

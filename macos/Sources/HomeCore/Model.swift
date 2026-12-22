@@ -225,11 +225,13 @@ public struct Timing: Sendable {
         fade()
         do {
             let client = try await connect()
-            let new = try await client.status()
+            // The time of the question: an answer may have waited while the Mac slept
+            let asked = Date(), new = try await client.status()
             guard !closed else { return }
             if measured?.time != new.time { measured = (new.time, .now) }
-            (status, reached) = (new, Date())
+            (status, reached) = (new, asked)
             state = measured!.at.duration(to: .now) > timing.stuck ? .notMeasuredSince(Date(timeIntervalSince1970: new.time)) : .current
+            fade()
             if isWatched || alerts == nil || new.alerts != counted, let list = try? await client.alerts(), !closed {
                 counted = new.alerts
                 await take(list)

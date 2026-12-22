@@ -16,7 +16,15 @@ ask() {  # ask FILE QUESTION...
     fi
 }
 only_devices() {   # not the keys, and not the public name of this computer
-    timeout 20 novrin-server vpn status 2>/dev/null | grep -E '^(enabled|devices)=|^peer\..*\.handshake='
+    # While the VPN is off there are no handshakes, so every device also gets an empty one: its name counts
+    timeout 20 novrin-server vpn status 2>/dev/null | awk '
+        /^(enabled|devices)=/ { print }
+        /^peer\..*\./ {
+            key = $0; sub(/=.*/, "", key); name = key; sub(/\.[^.]*$/, "", name)
+            if (key == name ".handshake") print
+            else if (!(name in told)) print name ".handshake="
+            told[name] = 1
+        }'
 }
 if only_devices > "${place}/.vpn"; then
     mv -f "${place}/.vpn" "${place}/vpn"

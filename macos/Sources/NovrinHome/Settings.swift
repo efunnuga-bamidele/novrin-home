@@ -12,7 +12,7 @@ struct SettingsPage: View {
             Pane(title: "Servers") {
                 ForEach(navigation.model.servers) { s in
                     SettingRow(s.name, note: "\(s.address.label). \(s.sentence)") {
-                        Button("Forget…") { navigation.ask(.forget(s.id)) }.buttonStyle(.chip).accessibilityLabel("Forget \(s.name)")
+                        Button("Forget…") { navigation.ask(.forget(s.id, name: s.name)) }.buttonStyle(.chip).accessibilityLabel("Forget \(s.name)")
                     }
                 }
                 Button("Pair Another Server…") { navigation.ask(.pairAnother(address: "")) }.buttonStyle(.chip)

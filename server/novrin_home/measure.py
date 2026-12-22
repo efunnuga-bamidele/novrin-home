@@ -88,6 +88,7 @@ class Measurer:
         # What was there last time stays visible as "not known" while there is no answer. None: never had one
         self.known_disks, self.known_temperatures, self.known_devices, self.known_apps = [], [], None, None
         self.starting = {}          # app id -> for each of the last looks, whether it was starting
+        self.units_starting = {}    # the same for the services of config.json
         self.failed = {}            # website id -> tries without an answer
         self.backup_times = {}      # backup id -> (looked at, result)
         self.backup_looks = {}      # backup id -> (started, thread) of a look that is not done
@@ -236,10 +237,13 @@ class Measurer:
             state = blocks[i] if len(blocks) == len(units) else {}
             active, detail = state.get("ActiveState"), None
             running = {"active": True, "reloading": True, "inactive": False, "failed": False}.get(active)
+            looks = self.units_starting[u["id"]] = (self.units_starting.get(u["id"], []) + [active == "activating"])[-2 * STARTING_ROUNDS:]
             if state.get("LoadState") == "not-found":
                 detail = "There is no service with this name"
             elif active == "activating" and state.get("SubState") == "auto-restart":
                 running, detail = False, "It stops again and again"
+            elif active == "activating" and looks.count(True) >= STARTING_ROUNDS:
+                running, detail = False, "It does not get past starting"
             elif active in ("activating", "deactivating"):
                 detail = "Starting" if active == "activating" else "Stopping"
             elif running is None:
@@ -340,7 +344,7 @@ class Measurer:
         started = self.backup_looks.get(key, (None,))[0]
         if started is None:
             answer = self.backup_times[key][1]
-        elif answer is None or time.monotonic() - started > BACKUP_LOOK_EVERY:
+        elif answer is None or answer[1] == MISSING or time.monotonic() - started > BACKUP_LOOK_EVERY:
             answer = None, "Still looking through the folder"
         if answer[1] != MISSING:
             self.backups_seen.add(key)
