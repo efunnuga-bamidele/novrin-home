@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Starts Novrin Home from the source folder or from where install.sh put it."""
+
+import os
+import sys
+
+sys.dont_write_bytecode = True
+here = os.path.dirname(os.path.realpath(__file__))
+if not os.path.isdir(os.path.join(here, "novrin_home")):
+    here = os.path.join(here, "../lib/novrin-home")
+sys.path.insert(0, os.path.abspath(here))
+
+from novrin_home.cli import main  # noqa: E402
+
+sys.exit(main())
