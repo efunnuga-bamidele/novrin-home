@@ -17,6 +17,7 @@ enum class Page(val route: String, val title: String, val emblem: MiniEmblem, va
     History("history", "Last 24 hours", MiniEmblem.Activity),
     Devices("devices", "Paired apps", MiniEmblem.PairedApps, isSection = false),
     Add("add", "Add a server", MiniEmblem.PairedApps, isSection = false),
+    PairAgain("pair-again", "Pair again", MiniEmblem.PairedApps, isSection = false),
     Settings("settings", "Settings", MiniEmblem.Settings, isSection = false),
 }
 

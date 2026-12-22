@@ -44,8 +44,8 @@ class HomeActions(
 }
 
 /**
- * The whole app. [other] draws the pages that are not sections ([Page.Add], [Page.Settings], [Page.Devices]) under the
- * title bar; it gets where people are and how to go elsewhere, for example `go(Nav(id))` after pairing.
+ * The whole app. [other] draws [Page.Settings] and [Page.Devices] under the title bar; it gets where people are and how
+ * to go elsewhere.
  */
 @Composable
 fun HomeScreens(
@@ -71,19 +71,21 @@ fun HomeScreens(
             Row {
                 if (two) Column(Modifier.width((280 * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)).dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp)) {
                     Chooser(state.servers, server!!, { nav = nav.choose(it) }, { open(Page.Add) })
-                    Page.entries.filter { it != Page.Add }.forEach { SideRow(it, it == nav.page, server, open) }
+                    Page.entries.filter { it != Page.Add && it != Page.PairAgain }.forEach { SideRow(it, it == nav.page, server, open) }
                 }
                 Column(Modifier.weight(1f)) {
                     val page = nav.page
                     when {
-                        server == null && page.isSection -> { TitleBar("Novrin Home", null) { open(Page.Settings) }; NoServer { open(Page.Add) } }
+                        server == null && (page.isSection || page == Page.PairAgain) -> { TitleBar("Novrin Home", null) { open(Page.Settings) }; NoServer { open(Page.Add) } }
                         page != Page.Overview || two -> TitleBar(page.title, if (nav.canGoBack && (!two || !page.isSection)) ({ nav = nav.back() }) else null, null)
                         else -> Row(Modifier.padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.Top) {
                             Column(Modifier.weight(1f)) { Chooser(state.servers, server!!, { nav = nav.choose(it) }, { open(Page.Add) }) }
                             Box(Modifier.padding(top = 6.dp)) { SymbolButton(Glyph.Gear, "Settings", { open(Page.Settings) }) }
                         }
                     }
-                    if (!page.isSection) other(page, nav, go)
+                    if (page == Page.Add) AddServerPage(null, actions, open, go)
+                    else if (page == Page.PairAgain) server?.let { key(it.id) { AddServerPage(it, actions, open, go) } }
+                    else if (!page.isSection) other(page, nav, go)
                     // Another page or server starts at its own top
                     else if (server != null) key(page, server.id) { SectionPage(page, server, two, actions, open) }
                 }

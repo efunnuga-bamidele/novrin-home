@@ -53,7 +53,7 @@ private fun ReachPane(server: Server, actions: HomeActions, open: (Page) -> Unit
             }
         }
         when (server.reach) {
-            Reach.PairAgain, Reach.OtherCertificate -> Chip("Pair again", { open(Page.Add) })
+            Reach.PairAgain, Reach.OtherCertificate -> Chip("Pair again", { open(Page.PairAgain) })
             is Reach.NeverReached, is Reach.NotReachedSince -> Chip(if (asking) "Asking the server" else "Try again", {
                 if (!asking) scope.launch { asking = true; try { actions.refresh(server.id) } finally { asking = false } }
             })

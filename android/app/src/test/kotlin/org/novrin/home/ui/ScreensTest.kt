@@ -180,7 +180,7 @@ class ScreensTest {
         show(HomeState(trouble = "The list could not be read."))
         assertTrue(sees("No server yet") && sees("The list could not be read."))
         rule.onNodeWithText("Add a server").performClick()
-        assertTrue(sees("Add a server: this page"))
+        assertTrue(sees("On the server, run: novrin-home-server pair"))
         rule.runOnIdle { back.onBackPressed() }
         rule.waitForIdle()
         assertTrue(sees("No server yet"))
