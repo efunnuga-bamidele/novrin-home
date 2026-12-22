@@ -18,8 +18,8 @@ The installer says what it does. When a firewall is on, it prints the command th
 
 `novrin-server` tells only the administrator which VPN devices there are. So the installer adds a small helper,
 `novrin-home-ask`, that asks it three fixed questions once a minute and writes the answers down for the Home server. The
-server itself never gets the administrator's rights. Other users of this computer can read the names of the VPN devices
-and when they were last seen, but no keys.
+server itself never gets the administrator's rights. Other users of this computer can read these answers: the names of the
+VPN devices and when they were last seen, the apps, and where backups go and when. They hold no keys and no addresses.
 
 ## Try it, or use it on a Mac
 
@@ -62,6 +62,7 @@ Restart the server after a change: `sudo systemctl restart novrin-home-server`.
 
 - `bind`: answer only on this address. Empty means all.
 - `backups`: the newest file under `path` counts as the last good backup. Looked at every 30 minutes.
+  When the folder is not there, or not all of it may be read, the backup is "not known" and makes no alert.
 - `services`: must be running, or there is an alert.
 - `websites`: must answer. Two tries without an answer, about a minute apart, make an alert. The certificate is not checked.
 - `names`: other names for disks, temperatures, services, backups (by the `id` that `check` prints) and VPN devices.

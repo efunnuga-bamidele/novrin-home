@@ -22,7 +22,10 @@ ProtectSystem=strict
 # Not "yes": that would hide a separate disk at /home and backups in home folders.
 ProtectHome=read-only
 PrivateTmp=yes
-PrivateDevices=yes
+# Not PrivateDevices: that would hide /dev/zfs, which the zfs program needs to tell the space of a pool. This allows
+# that one device and harmless ones like /dev/null, and no disk.
+DevicePolicy=closed
+DeviceAllow=/dev/zfs rw
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes

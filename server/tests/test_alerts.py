@@ -70,6 +70,29 @@ class AlertRules(Case):
         self.assertEqual(self.alerts.counts(0)["open"], 0)
 
 
+    def test_numbers_go_on_when_the_file_was_deleted(self):
+        devices = store.Devices(self.folder)
+        device_id, _ = devices.add("Phone", 0)
+        devices.mark_seen(device_id, 40)
+        self.alerts = Alerts(self.folder)
+        self.assertEqual((self.alerts.latest_id(), self.alerts.seen_for_new_device()), (40, 40))
+        for t in (0, 1):
+            self.disk("critical", t)
+        self.assertEqual([(a["id"], a["seen"]) for a in self.alerts.list(40)], [(41, False)])
+        self.assertEqual(self.alerts.counts(40), {"open": 1, "unseen": 1, "latest_id": 41})
+
+    def test_old_open_alerts_are_always_listed(self):
+        def service(name, level, now):
+            self.alerts.update({"services": [{"id": name, "name": name, "kind": "app", "detail": None, "level": level}]}, (), now)
+        service("old", "critical", 0)
+        for n in range(210):
+            service("s%d" % n, "critical", n)
+            service("s%d" % n, "ok", n)
+        found = self.alerts.list(0)
+        self.assertEqual((len(found), found[-1]["source"], found[-1]["ended"]), (201, "old", None))
+        self.assertEqual(sum(a["ended"] is None for a in found), self.alerts.counts(0)["open"])
+
+
 class HistoryAndFiles(Case):
     def test_thinning_gaps_and_age(self):
         history = store.History(store.Folder(self.temp))
@@ -117,4 +140,7 @@ class HistoryAndFiles(Case):
         with open(self.temp + "/etc/novrin-home/config.json") as file:
             self.assertEqual(file.read(), "mine")
         with open(self.temp + "/etc/systemd/system/novrin-home-server.service") as file:
-            self.assertIn("ExecStart=/usr/local/bin/novrin-home-server run\n", file.read())
+            text = file.read()
+        self.assertIn("ExecStart=/usr/local/bin/novrin-home-server run\n", text)
+        self.assertEqual([line for line in text.splitlines() if line.startswith(("PrivateDevices", "Device"))],
+                         ["DevicePolicy=closed", "DeviceAllow=/dev/zfs rw"])   # the pool sizes, and no disk

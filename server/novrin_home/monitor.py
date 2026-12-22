@@ -10,8 +10,6 @@ from .store import COLUMNS
 
 FAST_EVERY = 15
 SLOW_EVERY = 60
-NOTHING_YET = {"vpn": {"available": False, "enabled": None, "level": "unknown", "devices": []}, "backups": [],
-               "services": [], "updates": {"next_run": None, "level": "unknown"}}
 
 
 def compose(name, fast, slow):
@@ -24,6 +22,7 @@ def compose(name, fast, slow):
 def measure_once(config):
     """One complete measurement for `check`; the processor and the network need two looks."""
     measurer = Measurer(config)
+    measurer.backup_wait = 60
     measurer.fast()
     slow, _ = measurer.slow()
     time.sleep(0.5)
@@ -35,7 +34,7 @@ class Monitor:
         self.config, self.alerts, self.history = config, alerts, history
         self.measurer = Measurer(config)
         self.stopping = threading.Event()
-        self.slow = NOTHING_YET
+        self.slow = self.not_yet = self.measurer.unknown()   # until the first slow round is done
         self.minute, self.samples = None, []
 
     def start(self):
@@ -74,4 +73,8 @@ class Monitor:
         self.alerts.update(self.slow, complete, int(time.time()))
 
     def status(self, seen_up_to):
-        return dict(compose(self.config.name, self.fast, self.slow), alerts=self.alerts.counts(seen_up_to))
+        slow = self.slow
+        status = dict(compose(self.config.name, self.fast, slow), alerts=self.alerts.counts(seen_up_to))
+        if slow is self.not_yet and status["level"] == "ok":   # not "Everything is fine" before everything was looked at
+            status["level"] = "unknown"
+        return status
