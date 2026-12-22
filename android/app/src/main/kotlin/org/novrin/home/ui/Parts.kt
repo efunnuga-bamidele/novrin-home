@@ -70,13 +70,13 @@ fun Line(title: String, notes: List<String>, level: Level, word: String = level.
     }
 
 @Composable
-fun Chip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun Chip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val shape = RoundedCornerShape(NovrinRadii.Button)
     Box(
         modifier.heightIn(min = 48.dp).clip(shape).background(NovrinColors.IconButton, shape).border(1.dp, NovrinColors.SheetBorder, shape)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+            .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         Alignment.Center,
-    ) { Text(text, style = NovrinType.Button) }
+    ) { Text(text, color = if (enabled) NovrinColors.Text else NovrinColors.Text3, style = NovrinType.Button) }
 }
 
 /** A round button of 48 dp that is only a symbol; [label] is read aloud. */

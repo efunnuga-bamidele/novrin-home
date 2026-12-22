@@ -107,8 +107,11 @@ class HomeModel(
         visible.value = yes
     }
 
-    /** A link opened the app. Nothing is paired: it waits in [HomeState.asked] until the user decided. */
-    fun ask(link: String) = _state.update { it.copy(asked = Asked(PairLink.parse(link))) }
+    /**
+     * A link opened the app or was scanned. Nothing is paired: it waits in [HomeState.asked] until the user decided.
+     * Another link is dropped until then, so that no web page can change the question under a finger.
+     */
+    fun ask(link: String) = _state.update { if (it.asked != null) it else it.copy(asked = Asked(PairLink.parse(link))) }
     fun askedIsDone() = _state.update { it.copy(asked = null) }
 
     /** A notification was tapped. */

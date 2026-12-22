@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.novrin.home.core.PairLink
 import org.novrin.home.model.HomeModel
 import org.novrin.home.model.HomeState
 import org.novrin.home.model.Server
@@ -27,10 +28,19 @@ class HomeActions(
     val loadHistory: suspend (String) -> Unit = {},
     val markSeen: suspend (String) -> Unit = {},
     val showIsDone: () -> Unit = {},
+    /** Both pair and give the id of the server. */
+    val pairLink: suspend (PairLink) -> String = { "" },
+    val pair: suspend (address: String, code: String) -> String = { _, _ -> "" },
+    val ask: (String) -> Unit = {},
+    val askedIsDone: () -> Unit = {},
     val troubleIsRead: () -> Unit = {},
     val now: () -> Long = System::currentTimeMillis,
 ) {
-    constructor(model: HomeModel) : this(model::refresh, { model.loadHistory(it) }, model::markSeen, model::showIsDone, model::troubleIsRead)
+    constructor(model: HomeModel) : this(
+        model::refresh, { model.loadHistory(it) }, model::markSeen, model::showIsDone,
+        { model.pair(it) }, { address, code -> model.pair(address, code) }, model::ask, model::askedIsDone,
+        model::troubleIsRead,
+    )
 }
 
 /**
@@ -53,6 +63,7 @@ fun HomeScreens(
     }
     BackHandler(nav.canGoBack) { nav = nav.back() }
     val server = nav.serverOf(state.servers)
+    state.asked?.let { LinkQuestion(it, actions, go) }
     NovrinScaffold {
         state.trouble?.let { TroublePane(it, actions.troubleIsRead) }
         BoxWithConstraints(Modifier.fillMaxSize()) {

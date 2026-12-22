@@ -135,9 +135,11 @@ class HomeModelTest {
         assertEquals("10.0.0.1", model.state.value.asked!!.link!!.address.host)
         assertEquals(emptyList<String>(), home.asked)
         model.ask("novrinhome://pair?h=nonsense")
-        assertNull(model.state.value.asked!!.link)
+        assertEquals("10.0.0.1", model.state.value.asked!!.link?.address?.host, "another link does not change the question")
         model.askedIsDone()
         assertNull(model.state.value.asked)
+        model.ask("novrinhome://pair?h=nonsense")
+        assertNull(model.state.value.asked!!.link)
     }
 
     // How a server is doing
