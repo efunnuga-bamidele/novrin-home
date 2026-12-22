@@ -1,11 +1,5 @@
 import Foundation
 
-/// What can go wrong between this Mac and a server.
-public enum Problem: Error, Equatable, Sendable {
-    /// Something answered, but not in the way a Novrin Home server does.
-    case badAnswer
-}
-
 public enum Level: String, Codable, Sendable, Comparable {
     case unknown, ok, warning, critical
     /// A level this version does not know is "unknown", never an error.

@@ -2,13 +2,13 @@
 """A pretend home server for tests: python3 fake-server.py <folder> <fixtures> [address]
 
 Makes its certificate in <folder> when there is none, prints its port, and answers as docs/design.md says.
-<folder>/mode changes how it behaves (see MODES); <folder>/log gets one line for everything that reaches it.
+<folder>/mode changes how it behaves (see MODES); a status.json or alerts.json in <folder> goes before the shared one; <folder>/log gets one line for everything that reaches it.
 """
 import hashlib, hmac, json, os, socket, ssl, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 
-MODES = "ok refused redirect garbage error outside badproof expired many other new hang"
+MODES = "ok refused redirect garbage error outside badproof expired many other new hang big"
 folder, fixtures = sys.argv[1], sys.argv[2]
 address = sys.argv[3] if len(sys.argv) > 3 else "127.0.0.1"
 CODE, TOKEN = "7K3QMX9T2B", "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
@@ -16,7 +16,8 @@ key, cert, lock = os.path.join(folder, "key.pem"), os.path.join(folder, "cert.pe
 
 
 def read(name):
-    with open(os.path.join(fixtures, name), encoding="utf-8") as f:
+    own = os.path.join(folder, name)
+    with open(own if os.path.exists(own) else os.path.join(fixtures, name), encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -56,6 +57,8 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ssl.SSLError):
             log("handshake refused")
             raise
+        if self.request.session_reused:
+            log("resumed")
         super().setup()
 
     def log_message(self, *a):
@@ -84,6 +87,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(b"", 302, [("Location", "https://%s:%d/stolen" % self.server.server_address[:2])])
         if m == "garbage":
             return self.answer(b"<html>Welcome to your router</html>")
+        if m == "big":
+            # Without a length, so that only counting helps
+            self.send_response(200)
+            self.send_header("Connection", "close")
+            self.end_headers()
+            return self.wfile.write(b" " * 3_000_000)
         if m == "error":
             return self.fail(500, "broken", "The disk list could not be read.")
         if m == "outside":
@@ -108,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/v1/history?hours="):
             return self.answer(read("history.json"))
         if path == "/api/v1/alerts":
-            return self.answer(alerts)
+            return self.answer(read("alerts.json") if os.path.exists(os.path.join(folder, "alerts.json")) else alerts)
         if path == "/api/v1/alerts/seen":
             for a in alerts["alerts"]:
                 a["seen"] = a["seen"] or a["id"] <= json.loads(body)["up_to"]
