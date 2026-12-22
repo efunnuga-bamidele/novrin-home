@@ -9,6 +9,7 @@ import org.novrin.home.core.Problem
 import org.novrin.home.core.ServerAddress
 import org.novrin.home.core.Status
 import org.novrin.home.core.each
+import org.novrin.home.core.flag
 import org.novrin.home.core.parseObject
 import org.novrin.home.core.text
 import org.novrin.home.core.whole
@@ -22,6 +23,8 @@ data class Remembered(
     val reached: Long? = null,
     /** Alerts up to this one were told, or were there before pairing. */
     val highestAlert: Long? = null,
+    /** It was told that the alerts of this server have stopped, and nothing worked since. */
+    val stopTold: Boolean = false,
 )
 
 /**
@@ -107,11 +110,12 @@ class ServerStore(private val folder: File, private val keys: (alias: String) ->
     fun last(id: String): Remembered = try {
         val o = parseObject(lastFile(id).readText())
         val status = o.text("status")?.let { try { Status.parse(it) } catch (_: Problem) { null } }
-        Remembered(status, o.whole("reached"), o.whole("highest_alert"))
+        Remembered(status, o.whole("reached"), o.whole("highest_alert"), o.flag("stop_told") == true)
     } catch (_: IOException) { Remembered() } catch (_: Problem) { Remembered() }
 
     fun remember(id: String, last: Remembered) = write(lastFile(id), JsonObject(mapOf(
         "status" to JsonPrimitive(last.status?.json), "reached" to JsonPrimitive(last.reached), "highest_alert" to JsonPrimitive(last.highestAlert),
+        "stop_told" to JsonPrimitive(last.stopTold),
     )))
 
     /** What a crash in the middle of pairing or forgetting left behind. */

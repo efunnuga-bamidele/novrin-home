@@ -77,6 +77,8 @@ class FakeTeller : Teller {
     var onTell: () -> Unit = {}
     override fun tell(notice: AlertNotice) { onTell(); told += notice }
     override fun clear(server: String) { cleared += server }
+    val takenBack = mutableListOf<String>()
+    override fun takeBack(notice: String) { takenBack += notice }
 }
 
 /** One phone. [start] is the app starting anew over the same files. */

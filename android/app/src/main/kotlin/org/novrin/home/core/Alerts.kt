@@ -18,6 +18,14 @@ object AlertRules {
         if (alerts.size <= 3) alerts.map { AlertNotice("$server-${it.id}", server, name, it.title, it.message.orEmpty()) }
         else listOf(AlertNotice("$server-${alerts.maxOf { it.id }}", server, name, "${alerts.size} new alerts", alerts.take(3).joinToString { it.title } + " and more"))
 
+    /** Null for a [problem] that may pass by itself, such as a server that is off. */
+    fun stopped(problem: Problem, server: String, name: String): AlertNotice? = when (problem) {
+        Problem.TokenRefused -> "The server no longer knows this phone. Open Novrin Home and pair again."
+        Problem.OtherCertificate -> "Another server answers at its address. Nothing was sent to it. If you set up your server anew, forget it in Novrin Home and pair again."
+        else -> null
+    }?.let { AlertNotice(stoppedId(server), server, name, "Alerts from $name have stopped", it) }
+    fun stoppedId(server: String) = "$server-stopped"
+
     /** Open ones first, then newest first. */
     fun sorted(list: List<HomeAlert>) = list.sortedWith(compareByDescending<HomeAlert> { it.isOpen }.thenByDescending { it.id })
 }

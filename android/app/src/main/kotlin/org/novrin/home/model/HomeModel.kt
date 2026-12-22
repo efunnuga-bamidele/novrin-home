@@ -37,6 +37,8 @@ interface Teller {
     fun tell(notice: AlertNotice)
     /** Takes away what is still shown about a server. */
     fun clear(server: String)
+    /** Takes away one notification, by [AlertNotice.id]. */
+    fun takeBack(notice: String)
 }
 
 /** Lets [HomeModel.checkAlerts] be called now and then while the app is closed. Called often with the same value. */
@@ -136,6 +138,7 @@ class HomeModel(
         val saved = SavedServer(old?.id ?: UUID.randomUUID().toString(), name, address, fingerprint)
         try { store.keep(saved, token) } catch (p: Problem) { giveBack(wire, token); throw p }
         old?.close()
+        old?.let(::worksAgain)
         val new = Keeper(saved, old?.last ?: Remembered())
         keepers = keepers + (saved.id to new)
         _state.update { s ->
@@ -224,7 +227,7 @@ class HomeModel(
     suspend fun checkAlerts() = away {
         if (!state.value.alertsOn || !teller.allowed) return@away
         coroutineScope {
-            for (k in keepers.values) launch { k.turn.withLock { try { take(k, client(k).alerts()) } catch (_: Problem) {} } }
+            for (k in keepers.values) launch { k.turn.withLock { try { take(k, client(k).alerts()) } catch (p: Problem) { stopped(k, p) } } }
         }
     }
 
@@ -250,6 +253,7 @@ class HomeModel(
         try {
             val status = client(k).status()
             ifKept(k) {
+                worksAgain(k)
                 k.last = k.last.copy(status = status, reached = now())
                 store.remember(k.id, k.last)
                 change(k.id) { copy(name = status.serverName ?: name, reach = Reach.Current, status = status, reached = k.last.reached) }
@@ -266,8 +270,25 @@ class HomeModel(
         }
     }
 
+    /** Told once, and again only after [worksAgain]. Saved first, like the alerts in [take]. */
+    private fun stopped(k: Keeper, problem: Problem): Unit = ifKept(k) {
+        val notice = AlertRules.stopped(problem, k.id, state.value.server(k.id)?.name ?: k.saved.name) ?: return
+        val next = k.last.copy(stopTold = true)
+        if (k.last.stopTold || !store.remember(k.id, next)) return
+        k.last = next
+        teller.tell(notice)
+    }
+
+    /** The caller saves [Keeper.last]. */
+    private fun worksAgain(k: Keeper) {
+        if (!k.last.stopTold) return
+        k.last = k.last.copy(stopTold = false)
+        teller.takeBack(AlertRules.stoppedId(k.id))
+    }
+
     private fun take(k: Keeper, list: List<HomeAlert>): Unit = ifKept(k) {
         change(k.id) { copy(alerts = AlertRules.sorted(list)) }
+        if (k.last.stopTold) { worksAgain(k); store.remember(k.id, k.last) }
         val news = AlertRules.news(k.last.highestAlert, list)
         if (news.highest == k.last.highestAlert) return
         val next = k.last.copy(highestAlert = news.highest)

@@ -44,6 +44,8 @@ class Notifications(private val context: Context) : Teller {
             .build())
     }
 
+    override fun takeBack(notice: String) = manager.cancel(notice, 1)
+
     override fun clear(server: String) {
         manager.activeNotifications.filter { it.tag?.startsWith("$server-") == true }.forEach { manager.cancel(it.tag, it.id) }
     }

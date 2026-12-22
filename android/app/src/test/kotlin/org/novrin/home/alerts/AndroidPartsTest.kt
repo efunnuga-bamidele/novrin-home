@@ -62,6 +62,14 @@ class AndroidPartsTest {
         assertEquals(listOf("b-1"), manager.activeNotifications.map { it.tag })
     }
 
+    @Test fun `one notification is taken back and the others stay`() {
+        val n = Notifications(app)
+        n.tell(notice(1, "a"))
+        n.tell(notice(2, "a"))
+        n.takeBack("a-1")
+        assertEquals(listOf("a-2"), manager.activeNotifications.map { it.tag })
+    }
+
     @Test fun `notifications that Android would drop are not allowed`() {
         val n = Notifications(app)
         assertTrue(n.allowed)

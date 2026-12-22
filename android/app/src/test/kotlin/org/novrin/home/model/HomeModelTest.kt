@@ -409,4 +409,75 @@ class HomeModelTest {
     }
 
     private companion object { const val START = 1_766_404_800_000 }
+
+    // The alerts have stopped
+
+    private val stopped = "Alerts from Home have stopped"
+
+    @Test fun `in the background it is told once that the server no longer knows this phone`(): Unit = run {
+        model.setAlerts(true)
+        val id = pair(home, "10.0.0.1")
+        model.checkAlerts()
+        assertEquals(emptyList<String>(), told)
+        home.tokens.clear()
+        phone.teller.onTell = { assertTrue(phone.store().last(id).stopTold) }
+        repeat(3) { model.checkAlerts() }
+        restart()
+        model.checkAlerts()
+        assertEquals(listOf(stopped), told)
+        assertEquals(id, phone.teller.told.single().server)
+        assertTrue("pair again" in phone.teller.told.single().body)
+    }
+
+    @Test fun `another certificate is told again only after it had worked in between`(): Unit = run {
+        model.setAlerts(true)
+        val id = pair(home, "10.0.0.1")
+        val real = home.fingerprint
+        repeat(2) { home.fingerprint = "c".repeat(64); model.checkAlerts() }
+        // Being off is not working
+        home.trouble = Problem.NotReached
+        home.fingerprint = real
+        model.checkAlerts()
+        home.trouble = null
+        home.fingerprint = "c".repeat(64)
+        model.checkAlerts()
+        assertEquals(listOf(stopped), told)
+        assertEquals(emptyList<String>(), phone.teller.takenBack)
+
+        home.fingerprint = real
+        model.checkAlerts()
+        assertEquals(listOf("$id-stopped"), phone.teller.takenBack)
+        home.fingerprint = "c".repeat(64)
+        repeat(2) { model.checkAlerts() }
+        assertEquals(listOf(stopped, stopped), told)
+    }
+
+    @Test fun `pairing again takes the notice back, and it can be told again`(): Unit = run {
+        model.setAlerts(true)
+        val id = pair(home, "10.0.0.1")
+        home.tokens.clear()
+        model.checkAlerts()
+        assertEquals(id, pair(home, "10.0.0.1"))
+        assertEquals(listOf("$id-stopped"), phone.teller.takenBack)
+        home.tokens.clear()
+        model.checkAlerts()
+        assertEquals(listOf(stopped, stopped), told)
+    }
+
+    @Test fun `a server that is off, or alerts that are off, are not told about`(): Unit = run {
+        pair(home, "10.0.0.1")
+        home.tokens.clear()
+        model.checkAlerts()
+        model.setAlerts(true)
+        phone.teller.allowed = false
+        model.checkAlerts()
+        phone.teller.allowed = true
+        home.trouble = Problem.NotReached
+        model.checkAlerts()
+        assertEquals(emptyList<String>(), told)
+        // Nothing of it was lost
+        home.trouble = null
+        model.checkAlerts()
+        assertEquals(listOf(stopped), told)
+    }
 }
