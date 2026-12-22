@@ -1,0 +1,73 @@
+import Foundation
+import HomeCore
+
+/// Where people are in the window, and what is being asked of them.
+@MainActor @Observable final class Navigation {
+    enum Question: Equatable {
+        /// A link was opened: nothing is asked of that address before people say yes.
+        case pair(PairLink)
+        case badLink
+        case pairAnother(address: String)
+        case forget(UUID)
+        case remove(PairedApp, UUID)
+    }
+
+    var section = "home"
+    /// The server that is shown, when there are several.
+    var chosen: UUID?
+    var message: String?
+    private(set) var question: Question?
+    private(set) var isBusy = false
+    /// Why the question could not be done.
+    private(set) var problem: String?
+    let model: HomeModel
+
+    init(_ model: HomeModel) {
+        self.model = model
+        #if DEBUG
+        section = ProcessInfo.processInfo.environment["NOVRIN_SECTION"] ?? section
+        #endif
+    }
+
+    var server: ServerModel? { model.servers.first { $0.id == chosen } ?? model.servers.first }
+
+    func ask(_ new: Question) {
+        guard !isBusy else { return }
+        (question, problem) = (new, nil)
+    }
+    func close() { if !isBusy { (question, problem) = (nil, nil) } }
+
+    func open(_ url: URL) { ask(PairLink(url.absoluteString).map(Question.pair) ?? .badLink) }
+    func open(server: UUID?) { (chosen, section) = (server ?? chosen, "alerts") }
+
+    // MARK: Doing it
+
+    func pair(_ link: PairLink) async { await pair { try await self.model.pair(link) } }
+    func pair(address: String, code: String) async { await pair { try await self.model.pair(address: address, code: code) } }
+    private func pair(_ work: () async throws -> ServerModel) async {
+        await doing {
+            chosen = try await work().id
+            section = "home"
+        }
+    }
+
+    func forget(_ server: ServerModel) async {
+        await doing {
+            let name = server.name
+            if await !model.forget(server) {
+                message = "\(name) is forgotten on this Mac, but it could not be told. On the server, remove this Mac from the paired apps."
+            }
+        }
+    }
+    func remove(_ app: PairedApp, from server: ServerModel) async { await doing { try await server.removeDevice(app) } }
+
+    private func doing(_ work: () async throws -> Void) async {
+        guard !isBusy else { return }
+        (isBusy, problem) = (true, nil)
+        do {
+            try await work()
+            question = nil
+        } catch { problem = error.localizedDescription }
+        isBusy = false
+    }
+}

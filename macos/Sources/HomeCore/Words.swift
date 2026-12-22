@@ -7,6 +7,7 @@ public enum Words {
     private static func number(_ v: Double, _ digits: Int = 1) -> String { v.formatted(.number.precision(.fractionLength(0...digits))) }
     public static func percent(_ v: Double?) -> String { v.map { number($0) + "\u{A0}%" } ?? unknown }
     public static func celsius(_ v: Double?) -> String { v.map { number($0) + "\u{A0}°C" } ?? unknown }
+    public static func whole(_ v: Double) -> String { number(v, 0) }
     /// Sizes as disks are sold: 1 TB is 1000 GB.
     public static func bytes(_ v: Double?) -> String { v.map { Int64(max(0, min($0, 9e18))).formatted(.byteCount(style: .decimal, spellsOutZero: false)) } ?? unknown }
     public static func rate(_ v: Double?) -> String { v.map { bytes($0) + "/s" } ?? unknown }
@@ -62,9 +63,9 @@ extension Status {
         func add(_ level: Level?, _ title: String, _ detail: String, _ section: String) {
             if let level, level.needsAttention { all.append(Trouble(level: level, title: title, detail: detail, section: section)) }
         }
-        add(cpu?.level, "Processor", Words.percent(cpu?.percent) + " busy", "home")
-        add(memory?.level, "Memory", Words.percent(memory?.percent) + " used", "home")
-        for d in disks { add(d.level, d.name ?? d.id, "\(Words.percent(d.percent)) used, \(Words.bytes(d.free)) free", "disks") }
+        add(cpu?.level, "Processor", "Busy: " + Words.percent(cpu?.percent), "home")
+        add(memory?.level, "Memory", "Used: " + Words.percent(memory?.percent), "home")
+        for d in disks { add(d.level, d.name ?? d.id, "Used: \(Words.percent(d.percent)). Free: \(Words.bytes(d.free))", "disks") }
         for t in temperatures { add(t.level, t.name ?? t.id, Words.celsius(t.celsius), "temperatures") }
         for s in services { add(s.level, s.name ?? s.id, s.word, "services") }
         add(vpn?.level, "VPN", vpn?.word ?? Words.unknown, "vpn")
