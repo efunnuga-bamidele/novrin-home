@@ -5,7 +5,9 @@ import { emblem, sign, sprite } from './emblems.js';
 import * as f from './format.js';
 import { graph, pointAt } from './graph.js';
 
-const EVERY = 10_000;
+/** Seconds between two questions, and how old an answer may be: while the page is seen, and in a tab behind others. */
+const SEEN = { every: 10, old: f.OLD_AFTER }, HIDDEN = { every: 55, old: 130 };
+const pace = () => (document.hidden ? HIDDEN : SEEN);
 const SECTIONS = {
   overview: ['Overview', 'home'], graphs: ['Graphs', 'graphs'], disks: ['Disks', 'disks'], temperatures: ['Temperatures', 'temperatures'],
   services: ['Services', 'services'], vpn: ['VPN devices', 'vpn'], backups: ['Backups', 'backups'], alerts: ['Alerts', 'alerts'], apps: ['Paired apps', 'apps'],
@@ -18,20 +20,22 @@ const remember = {
 
 const state = {
   section: 'overview', menu: false, servers: null, id: null, settings: null,
-  /** Of the chosen server. `at`: when the last good answer came, in seconds. */
-  status: null, at: null, problem: null, more: {},
+  /** Of the chosen server, as f.standing wants it. */
+  status: null, at: null, moved: null, live: false, problem: null, more: {},
   /** The form for pairing or signing in: null, or what was wrong with it last time. */
   adding: false, form: { how: 'address', busy: false, problem: null, address: '' },
   reading: {}, trying: false,
 };
 const server = () => state.servers?.find(({ id }) => id === state.id) ?? null;
 const now = () => Math.floor(Date.now() / 1000);
+const standing = () => f.standing(state, now(), pace().old);
 
 /* ---------------- asking ---------------- */
 
 function choose(id) {
   const found = state.servers.find((one) => one.id === id) ?? state.servers[0] ?? null;
-  Object.assign(state, { id: found?.id ?? null, status: found?.last?.status ?? null, at: found?.last?.at ?? null, problem: null, more: {}, reading: {} });
+  const { status = null, at = null, moved = at } = found?.last ?? {};
+  Object.assign(state, { id: found?.id ?? null, status, at, moved, live: false, problem: null, more: {}, reading: {} });
   if (api.desktop) remember.set('server', state.id);
 }
 
@@ -49,7 +53,7 @@ const MORE = {
   apps: { name: 'devices', ask: (id) => api.devices(id), fresh: 0 },
 };
 
-let round = 0, asking = 0;
+let round = 0, asking = 0, asked = 0, drawn = '';
 async function refresh({ again = false } = {}) {
   asking++;
   try { await askServer(again); } finally { asking--; }
@@ -58,18 +62,23 @@ async function askServer(again) {
   const id = state.id, mine = ++round;
   const current = () => mine === round && id === state.id;
   if (!id) return draw();
-  if (again) { state.trying = true; draw(); }
+  // An answer is as old as its question: it may have waited while the computer slept.
+  const at = asked = now();
+  if (again) state.trying = true;
+  if (again || standing().text !== drawn) draw();
   try {
     const status = await api.status(id);
     if (!current()) return;
-    Object.assign(state, { status, at: now(), problem: null, trying: false });
+    const last = { status, at, moved: f.movedAt(state, status, at) };
+    server().last = last;
+    Object.assign(state, { ...last, live: true, problem: null, trying: false });
     if (!api.desktop) remember.set('signed-in', '1');
     draw();
     const more = MORE[state.section], had = more && state.more[more.name];
     if (!more || (had?.data && now() - had.at < more.fresh)) return;
     try {
       const data = await more.ask(id);
-      if (current()) state.more[more.name] = { data, at: now() };
+      if (current()) state.more[more.name] = { data, at };
     } catch (problem) {
       if (!current()) return;
       if (['unauthorized', 'certificate'].includes(problem.kind)) throw problem;
@@ -77,18 +86,20 @@ async function askServer(again) {
     }
   } catch (problem) {
     if (!current()) return;
-    Object.assign(state, { problem: { kind: problem.kind ?? 'server', message: problem.message }, trying: false });
+    Object.assign(state, { problem: { kind: problem.kind ?? 'server', message: problem.message }, live: false, trying: false });
   }
   draw();
 }
 
-let timer;
-function poll() {
-  clearInterval(timer);
-  if (document.hidden) return;
-  refresh();
+/** Every second by the clock, so that after sleep nothing waits for a timer that slept too. */
+function tick() {
   // A slow answer is waited for: asking again would throw it away.
-  timer = setInterval(() => { if (!asking) refresh(); }, EVERY);
+  if (!asking && Math.abs(now() - asked) >= pace().every) refresh();
+  else if (standing().text !== drawn) draw();
+}
+function poll() {
+  refresh();
+  setInterval(tick, 1000);
 }
 
 /* ---------------- pieces ---------------- */
@@ -132,12 +143,12 @@ function overview(s) {
         h('p', { class: 'small' }, [s.cpu?.model, s.cpu?.cores && `${s.cpu.cores} cores`].filter(Boolean).join(', ') || f.UNKNOWN)),
       card('Memory', null, value(f.percent(s.memory?.percent)), meter(s.memory?.percent, s.memory?.level),
         h('p', { class: 'small' }, f.share(s.memory?.used, s.memory?.total))),
-      card('Temperature', null, s.temperatures?.length !== 0 && value(f.celsius(hot?.celsius)), h('p', { class: 'small' }, hot ? `${hot.name}, the ${s.temperatures.length > 1 ? 'warmest' : 'only'} sensor` : s.temperatures?.length === 0 ? 'No sensor was found.' : null)),
+      card('Temperature', null, s.temperatures?.length !== 0 && value(f.celsius(hot?.celsius)), h('p', { class: 'small' }, hot ? f.sensorWord(hot, s.temperatures) : s.temperatures?.length === 0 ? 'No sensor was found.' : null)),
       card('Network', null, h('dl', { class: 'pair' }, fact('Received', f.rate(net.received_per_second)), fact('Sent', f.rate(net.sent_per_second))),
         h('p', { class: 'small' }, net.interface ?? f.UNKNOWN))),
     h('div', { class: 'grid wide' },
       card('Disks', 'disks', small(s.disks, (d) => [h('div', { class: 'row' }, h('span', null, d.name), badge(d.level)), meter(d.percent, d.level), h('span', { class: 'small' }, f.space(d))], 'No disks found.'), link('disks', 'All disks')),
-      card('Backups', 'backups', small(s.backups, (b) => [h('div', { class: 'row' }, h('span', null, b.name), badge(b.level)), h('span', { class: 'small' }, `Last good one: ${at(b.last_ok)}`)], 'No backups are set up.'), link('backups', 'All backups')),
+      card('Backups', 'backups', small(s.backups, (b) => [h('div', { class: 'row' }, h('span', null, b.name), badge(b.level)), h('span', { class: 'small' }, f.lastBackup(b, (time) => `Last good one: ${at(time)}`)), b.detail && h('span', { class: 'small' }, b.detail)], 'No backups are set up.'), link('backups', 'All backups')),
       card('VPN devices', 'vpn', s.vpn?.available === true
         ? [devices.length > 0 && (guess ? value(f.UNKNOWN) : h('p', { class: 'value' }, `${here} of ${devices.length}`, h('small', null, ' connected'))), s.vpn.enabled !== true && badge(s.vpn.level, s.vpn.enabled === false ? 'The VPN is off' : f.UNKNOWN),
           h('p', { class: 'small' }, devices.filter((d) => d.online === true).map((d) => d.name).join(', ') || (!devices.length ? 'No device has been added yet.' : guess ? null : 'No device is connected.'))]
@@ -175,15 +186,18 @@ function vpn(s) {
 
 const backups = (s) => page('Backups', null, list(s.backups, (b) => [
   title(b.name, b.level),
-  h('p', { class: b.last_ok == null ? 'value unknown' : 'value' }, b.last_ok == null ? f.UNKNOWN : f.ago(b.last_ok, s.time)),
-  h('dl', { class: 'facts' }, fact('Last good backup', at(b.last_ok)), fact('Goes to', b.targets?.join(', ') || f.UNKNOWN), fact('Expected at least every', f.duration(b.max_age))),
+  value(f.lastBackup(b, (time) => f.ago(time, s.time))),
+  b.detail && h('p', null, b.detail),
+  h('dl', { class: 'facts' }, fact('Last good backup', f.lastBackup(b, at)), fact('Goes to', b.targets?.join(', ') || f.UNKNOWN), fact('Expected at least every', f.duration(b.max_age))),
 ], 'No backups are set up on this server.'));
 
 /** What a list from its own request looks like before it came, and when it did not come. */
 function more(name, show) {
-  const { data, problem } = state.more[name] ?? {};
+  const { data, problem, at: came } = state.more[name] ?? {};
   if (!data && !problem) return h('p', { class: 'card empty', 'aria-busy': 'true' }, state.problem ? 'Not loaded, because the server is not reached.' : 'Loading…');
-  return [problem && h('p', { class: 'card banner', role: 'alert' }, sign('warning'), h('span', null, `This part could not be loaded. ${problem.message}`)), data && show(data)];
+  return [problem && h('p', { class: 'card banner', role: 'alert' }, sign('warning'), h('span', null, `This part could not be loaded. ${problem.message}`)),
+    // Lists come after the numbers, so they can be old when the numbers are not.
+    data && h('div', { class: !standing().old && (problem || Math.abs(now() - came) > 60 + pace().old) ? 'old' : 'live' }, show(data))];
 }
 
 function alerts() {
@@ -214,7 +228,7 @@ function oneGraph(id) {
   const { points, step_seconds: step } = state.more.history.data, g = GRAPHS[id];
   return graph({ ...g, id, points, step, range: g.range(points), width: widths[id] ?? 600, em: em(), at: state.reading[id] });
 }
-const graphs = (which) => h('div', { class: which.length > 1 ? 'graphs' : 'graphs one' }, more('history', () => which.map(oneGraph)));
+const graphs = (which) => more('history', () => h('div', { class: which.length > 1 ? 'graphs' : 'graphs one' }, which.map(oneGraph)));
 
 const DRAW = { overview, graphs: () => page('Graphs', 'The last 24 hours', graphs(Object.keys(GRAPHS))), disks, temperatures, services, vpn, backups, alerts };
 
@@ -266,6 +280,7 @@ function apps() {
       h('div', { class: 'row end' }, chip('Add a server', 'add'))),
     api.desktop && set && h('section', { class: 'group' }, h('h2', null, 'This app'),
       h('div', { class: 'card' },
+        set.trouble && h('p', { class: 'banner' }, sign('warning'), h('span', null, set.trouble)),
         !set.safe && h('p', { class: 'banner' }, sign('warning'), h('span', null, 'This computer has no safe place for keys, so Novrin Home pairs only until you quit it. Install and unlock GNOME Keyring or KWallet to stay paired.')),
         h('label', { class: 'row' }, h('span', null, 'Start with the computer', h('span', { class: 'small' }, 'Runs next to the clock and tells you about new alerts.')), h('input', { type: 'checkbox', class: 'switch', checked: set.start, disabled: !set.canStart, 'data-change': 'start' })),
         h('div', { class: 'row' }, h('span', null, 'Quit', h('span', { class: 'small' }, 'No more alerts until you open it again.')), chip('Quit Novrin Home', 'quit')))));
@@ -278,28 +293,28 @@ const retry = () => chip(state.trying ? 'Trying…' : 'Try again', 'retry', { di
 function content() {
   if (!state.servers) return notice('home', 'Loading…', []);
   if (api.desktop && (state.adding || !state.servers.length)) return pairing();
-  const { problem, status, section } = state;
+  const { problem, status, section } = state, how = standing();
   if (!api.desktop && problem?.kind === 'unauthorized') return signIn();
   if (section === 'apps' && (api.desktop || (status && !problem))) return apps();
   const name = server().name || 'the server';
-  if (problem?.kind === 'certificate') return notice('alerts', 'This is not the server you paired with', [
+  if (problem?.kind === 'certificate') return notice('alerts', how.text, [
     `Another computer answers at ${server().address}, or ${name} was set up again. Nothing was sent to it.`,
     'If you set the server up again yourself, forget it here and pair again.'], retry(), chip('Forget this server', 'forget', { 'data-id': state.id, 'data-name': name }));
-  if (problem?.kind === 'unauthorized') return notice('apps', 'Pair again', [problem.message, `Ask ${name} for a new code, and pair this computer once more.`],
+  if (problem?.kind === 'unauthorized') return notice('apps', how.text, [problem.message, `Ask ${name} for a new code, and pair this computer once more.`],
     chip('Pair again', 'pair-again'), chip('Forget this server', 'forget', { 'data-id': state.id, 'data-name': name }));
-  if (!status && !problem) return notice('home', 'Loading…', [`Asking ${name}.`]);
-  if (!status) return notice('home', problem.kind === 'forbidden' ? 'Not from here' : problem.kind === 'unreachable' || problem.kind === 'slow' ? 'Not reached yet' : 'That did not work', [problem.message, ...(api.desktop ? [`Address: ${server().address}`] : [])], retry());
+  if (!status && !problem) return notice('home', how.text, [`Asking ${name}.`]);
+  if (!status) return notice('home', how.text, [problem.message, ...(api.desktop ? [`Address: ${server().address}`] : [])], retry());
   return [
-    problem && h('div', { class: 'card banner', role: 'alert' }, sign('warning'),
-      h('div', null, h('strong', null, `${['unreachable', 'slow', 'forbidden'].includes(problem.kind) ? 'Not reached' : 'No new numbers'} since ${f.moment(state.at, now())}`), h('p', { class: 'small' }, `${problem.message} These are the old numbers.`)), retry()),
-    h('div', { class: problem ? 'old' : 'live' }, DRAW[section](status)),
+    how.old && h('div', { class: 'card banner', role: how.kind === 'old' ? null : 'alert' }, sign('warning'),
+      h('div', null, h('strong', null, how.text), h('p', { class: 'small' }, how.kind === 'old' ? `Asking ${name} for new ones.` : `${problem ? problem.message : 'It answers, but always with the same numbers.'} These are the old numbers.`)), how.kind !== 'old' && retry()),
+    h('div', { class: how.old ? 'old' : 'live' }, DRAW[section](status)),
   ];
 }
 
 const plain = () => !state.servers || (api.desktop ? !state.servers.length : state.problem?.kind === 'unauthorized' || (!state.status && !state.problem));
 
 function side() {
-  const unseen = state.status?.alerts?.unseen;
+  const unseen = standing().old ? 0 : state.status?.alerts?.unseen;
   return [
     h('div', { class: 'top' }, h('a', { class: 'brand', href: '#overview' }, emblem('home'), h('span', null, state.status?.server_name || server()?.name || 'Novrin Home')),
       h('button', { class: 'chip menu', type: 'button', 'data-do': 'menu', 'aria-expanded': String(state.menu), 'aria-controls': 'sections' }, 'Menu', unseen > 0 && h('span', { class: 'count' }, unseen, h('span', { class: 'only-heard' }, ' new alerts')))),
@@ -312,14 +327,17 @@ function side() {
 
 let said = '';
 function draw() {
+  const how = standing();
+  drawn = how.text;
   document.body.classList.toggle('plain', Boolean(plain()));
   fill($('side'), plain() ? [] : side());
   fill($('main'), h('div', { class: 'page', 'data-key': state.adding ? 'adding' : state.section }, content()));
   if ($('server')) $('server').value = state.id;
   $('main').setAttribute('aria-busy', String(!state.servers || (!state.status && !state.problem)));
-  document.title = f.pageTitle(state.problem?.kind === 'unauthorized' ? null : state.status);
+  // The number of alerts is said only while it is known.
+  document.title = f.pageTitle(how.kind === 'unauthorized' ? null : how.old ? { ...state.status, alerts: null } : state.status);
   // Said aloud only when the state changes, not every ten seconds.
-  const say = state.problem ? '' : state.status ? f.sentence(state.status) : '';
+  const say = how.old ? '' : how.text;
   if (say !== said) $('announce').textContent = said = say;
   measure();
 }
@@ -376,7 +394,7 @@ const DO = {
     if (await ask(`Remove ${name}?`, 'It can no longer see this server until it is paired again.', 'Remove')) attempt(async () => { await api.removeDevice(state.id, id); await refresh(); });
   },
   async 'sign-out'() {
-    if (await ask('Sign out?', 'To see the server in this browser again you need a new code from it.', 'Sign out')) attempt(async () => { await api.signOut(state.id); remember.set('signed-in', null); location.hash = ''; choose(state.id); await refresh(); });
+    if (await ask('Sign out?', 'To see the server in this browser again you need a new code from it.', 'Sign out')) attempt(async () => { await api.signOut(state.id); remember.set('signed-in', null); server().last = null; location.hash = ''; choose(state.id); await refresh(); });
   },
   async forget({ id, name }) {
     if (await ask(`Forget ${name}?`, 'Its key is deleted from this computer. To see the server again you need a new code from it.', 'Forget')) attempt(async () => { await api.signOut(id); await loadServers(state.id === id ? undefined : state.id); if (!server()) choose(); await refresh(); });
@@ -456,7 +474,7 @@ const read = (event) => {
 for (const kind of ['pointermove', 'pointerdown', 'pointerout']) document.addEventListener(kind, read);
 addEventListener('hashchange', route);
 addEventListener('resize', measure);
-document.addEventListener('visibilitychange', poll);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
 document.body.prepend(sprite());
 api.onEvent?.(async ({ show: section, server: id, changed }) => {

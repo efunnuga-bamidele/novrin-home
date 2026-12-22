@@ -25,7 +25,8 @@ export const STATES = {
     s.level = 'critical';
     s.services[1] = { ...s.services[1], running: false, detail: 'Did not answer twice', level: 'critical' };
     s.temperatures[0] = { ...s.temperatures[0], celsius: 97.5, level: 'critical' };
-    s.backups.push({ id: 'photos', name: 'Photos and everything else that is very important to the family', targets: ['usb', 'garage'], last_ok: null, max_age: 86400, level: 'warning' });
+    s.backups.push({ id: 'photos', name: 'Photos and everything else that is very important to the family', targets: ['usb', 'garage'], last_ok: null, max_age: 86400, level: 'warning', detail: null });
+    s.backups.push({ id: 'phone', name: 'Phones', targets: ['usb'], last_ok: null, max_age: 86400, level: 'unknown', detail: 'The backup disk is not connected' });
     s.cpu = { ...s.cpu, percent: 100 };
     s.server_name = 'the-server-with-a-rather-long-name';
     s.alerts = { open: 4, unseen: 3, latest_id: 21 };
