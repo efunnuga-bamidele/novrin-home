@@ -7,12 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import org.novrin.home.alerts.Notifications
-import org.novrin.home.ui.look.NovrinScaffold
+import org.novrin.home.ui.HomeActions
+import org.novrin.home.ui.HomeScreens
 import org.novrin.home.ui.look.NovrinTheme
-import org.novrin.home.ui.look.NovrinType
 
 class MainActivity : ComponentActivity() {
     private val model get() = (application as HomeApp).model
@@ -21,8 +21,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Dark bars whatever the system theme: the backdrop is always dark, so bar icons stay light.
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
-        // Only the frame so far: the screens are not built yet.
-        setContent { NovrinTheme { NovrinScaffold { Text(stringResource(R.string.app_name), style = NovrinType.SheetTitle) } } }
+        val actions = HomeActions(model)
+        setContent {
+            val state by model.state.collectAsState()
+            NovrinTheme { HomeScreens(state, actions) }
+        }
         // Not when Android builds the screen again, and not from the list of recent apps: that intent was dealt with
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) take(intent)
     }

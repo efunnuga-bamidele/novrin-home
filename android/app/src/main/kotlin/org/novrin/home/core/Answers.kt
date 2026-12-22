@@ -61,7 +61,8 @@ data class Disk(val id: String, val name: String?, val path: String?, val filesy
 data class Temperature(val id: String, val name: String?, val celsius: Double?, val high: Double?, val critical: Double?, val level: Level)
 data class VpnDevice(val name: String, val lastSeen: Double?, val online: Boolean?)
 data class Vpn(val available: Boolean?, val enabled: Boolean?, val level: Level, val devices: List<VpnDevice>)
-data class Backup(val id: String, val name: String?, val targets: List<String>, val lastOk: Double?, val maxAge: Double?, val level: Level)
+/** [detail] says why a backup is not known. */
+data class Backup(val id: String, val name: String?, val targets: List<String>, val lastOk: Double?, val maxAge: Double?, val level: Level, val detail: String?)
 data class Service(val id: String, val name: String?, val kind: String?, val running: Boolean?, val detail: String?, val level: Level)
 data class Updates(val nextRun: String?, val level: Level)
 data class AlertCount(val open: Long?, val unseen: Long?, val latestId: Long?)
@@ -81,7 +82,7 @@ class Status private constructor(val json: String, o: JsonObject) {
     val disks = o.each("disks") { it.run { Disk(text("id") ?: return@each null, text("name"), text("path"), text("filesystem"), number("total"), number("used"), number("free"), number("percent"), level()) } }
     val temperatures = o.each("temperatures") { it.run { Temperature(text("id") ?: return@each null, text("name"), number("celsius"), number("high"), number("critical"), level()) } }
     val vpn = o.obj("vpn")?.run { Vpn(flag("available"), flag("enabled"), level(), each("devices") { d -> d.text("name")?.let { VpnDevice(it, d.number("last_seen"), d.flag("online")) } }) }
-    val backups = o.each("backups") { it.run { Backup(text("id") ?: return@each null, text("name"), (this["targets"] as? JsonArray).orEmpty().mapNotNull { t -> t.text() }, number("last_ok"), number("max_age"), level()) } }
+    val backups = o.each("backups") { it.run { Backup(text("id") ?: return@each null, text("name"), (this["targets"] as? JsonArray).orEmpty().mapNotNull { t -> t.text() }, number("last_ok"), number("max_age"), level(), text("detail")) } }
     val services = o.each("services") { it.run { Service(text("id") ?: return@each null, text("name"), text("kind"), flag("running"), text("detail"), level()) } }
     val updates = o.obj("updates")?.run { Updates(text("next_run"), level()) }
     val alerts = o.obj("alerts")?.run { AlertCount(whole("open"), whole("unseen"), whole("latest_id")) }
