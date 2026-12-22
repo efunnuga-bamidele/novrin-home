@@ -16,6 +16,8 @@ import HomeCore
     /// The server that is shown, when there are several.
     var chosen: UUID?
     var message: String?
+    /// The window itself, not the panel in the menu bar.
+    var windowIsSeen = false
     private(set) var question: Question?
     private(set) var isBusy = false
     /// Why the question could not be done.

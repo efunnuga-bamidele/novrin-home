@@ -1,10 +1,23 @@
 #if DEBUG
 import AppKit
 import HomeCore
+import SwiftUI
 
 /// `NOVRIN_DEMO=<fixtures folder>` shows the shared example answers without a server.
 /// `NOVRIN_DEMO_STATE` picks how the server is doing: current (default), loading, never, since, pairagain, certificate, unknown, several.
 @MainActor enum Demo {
+    /// `NOVRIN_DEMO_ASK` opens a question: link, badlink, another, forget, remove.
+    static func ask(_ navigation: Navigation) {
+        guard let what = ProcessInfo.processInfo.environment["NOVRIN_DEMO_ASK"], let s = navigation.server else { return }
+        switch what {
+        case "link": navigation.open(URL(string: "novrinhome://pair?h=192.168.1.10&p=8686&f=\(String(repeating: "a", count: 64))&c=ABCDEFGHJK")!)
+        case "badlink": navigation.open(URL(string: "novrinhome://pair?h=192.168.1.10")!)
+        case "another": navigation.ask(.pairAnother(address: ""))
+        case "forget": navigation.ask(.forget(s.id))
+        case "remove": if let d = s.devices?.last { navigation.ask(.remove(d, s.id)) }
+        default: print("BAD  no such question: \(what)")
+        }
+    }
     static func fill(_ model: HomeModel, from folder: String) throws {
         func read<T: Decodable>(_ type: T.Type, _ name: String) throws -> T { try Answers.decode(type, Data(contentsOf: URL(fileURLWithPath: folder).appendingPathComponent(name))) }
         let status = try read(Status.self, "status.json"), alerts = try read(AlertList.self, "alerts.json").alerts, history = try read(History.self, "history.json")
@@ -27,7 +40,7 @@ import HomeCore
     }
 }
 
-/// `NOVRIN_SNAPSHOT=out.png` draws the window to a file and quits, without showing it. `NOVRIN_SIZE=1200x900` sets its size, `smallest` takes the smallest one people can make.
+/// `NOVRIN_SNAPSHOT=out.png` draws the window (with `NOVRIN_PANEL=1` the panel of the menu bar; its size is `smallest`) to a file and quits, without showing it. `NOVRIN_SIZE=1200x900` sets its size, `smallest` takes the smallest one people can make.
 @MainActor enum Snapshot {
     static func runIfAsked(_ window: NSWindow) -> Bool {
         let e = ProcessInfo.processInfo.environment
@@ -47,6 +60,14 @@ import HomeCore
             exit(0)
         }
         return true
+    }
+    /// Holds the panel of the menu bar, in its own size.
+    static func window(_ panel: PanelView) -> NSWindow {
+        let host = NSHostingView(rootView: panel), w = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false
+        w.contentView = host
+        w.contentMinSize = host.fittingSize
+        return w
     }
     static func write(_ window: NSWindow, to path: String) {
         guard let view = window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }

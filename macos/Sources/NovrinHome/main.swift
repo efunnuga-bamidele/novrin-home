@@ -15,6 +15,10 @@ import UserNotifications
         return w
     }()
 
+    private var menuBar: MenuBar?
+    private var windowIsSeen = false { didSet { look() } }
+    private var panelIsOpen = false { didSet { look() } }
+
     override init() {
         let e = ProcessInfo.processInfo.environment
         var demo: String?
@@ -28,7 +32,7 @@ import UserNotifications
         model = isPretend ? HomeModel(folder: folder, tokens: MemoryTokens(), notifier: pretendNotifier) : .standard()
         navigation = Navigation(model)
         #if DEBUG
-        if let demo { do { try Demo.fill(model, from: demo) } catch { print("BAD  the examples could not be read: \(error)") } }
+        if let demo { do { try Demo.fill(model, from: demo); Demo.ask(navigation) } catch { print("BAD  the examples could not be read: \(error)") } }
         #endif
         super.init()
     }
@@ -40,14 +44,33 @@ import UserNotifications
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.start()
         #if DEBUG
-        if Snapshot.runIfAsked(window) { return }
+        if Snapshot.runIfAsked(ProcessInfo.processInfo.environment["NOVRIN_PANEL"] == nil ? window : Snapshot.window(panel)) { return }
         #endif
-        showWindow()
+        menuBar = MenuBar(model) { [unowned self] in panel } opened: { [unowned self] in panelIsOpen = $0 }
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.eventID == kAEOpenApplication && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        if !atLogin || model.trouble != nil { showWindow() }
     }
     func applicationWillTerminate(_ notification: Notification) { model.stop() }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { showWindow(); return false }
-    func windowDidChangeOcclusionState(_ notification: Notification) { model.windowIsVisible = window.occlusionState.contains(.visible) }
+    func windowDidChangeOcclusionState(_ notification: Notification) { windowIsSeen = window.occlusionState.contains(.visible) }
+    func windowWillClose(_ notification: Notification) { NSApp.setActivationPolicy(.accessory) }
 
+    /// Servers are asked more often while the window or the panel is open. Alerts only count as seen in the window.
+    private func look() {
+        navigation.windowIsSeen = windowIsSeen
+        model.windowIsVisible = windowIsSeen || panelIsOpen
+    }
+
+    var panel: PanelView {
+        PanelView(model: model) { [unowned self] server in
+            menuBar?.close()
+            if let server { navigation.open(server: server.id) }
+            showWindow()
+        }
+    }
+
+    /// The Dock icon is there while the window is.
     func showWindow() {
         NSApp.setActivationPolicy(.regular)
         window.makeKeyAndOrderFront(nil)

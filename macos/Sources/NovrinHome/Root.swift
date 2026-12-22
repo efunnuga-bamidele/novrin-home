@@ -48,7 +48,7 @@ struct RootView: View {
             Group {
                 switch id {
                 case "home": OverviewPage(server: s, status: status) { navigation.section = $0 }
-                case "alerts": AlertsPage(server: s, isWatched: model.windowIsVisible)
+                case "alerts": AlertsPage(server: s, isWatched: navigation.windowIsSeen)
                 default: ListPage(section: id, server: s, status: status)
                 }
             }
