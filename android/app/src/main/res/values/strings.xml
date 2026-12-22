@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Novrin Home</string>
+    <string name="alerts_channel">Alerts</string>
+    <string name="alerts_channel_about">When something at home needs attention, such as a full disk or a missed backup.</string>
+</resources>
