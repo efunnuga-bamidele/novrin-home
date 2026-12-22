@@ -165,6 +165,8 @@ public struct Timing: Sendable {
     /// Kept also when it failed: asking the Keychain again would show its question every ten seconds.
     @ObservationIgnored private var client: Result<Client, Problem>?
     @ObservationIgnored private var closed = false
+    /// Only `pretend` sets it: this one shows made-up numbers and never asks anybody.
+    @ObservationIgnored fileprivate var isPretend = false
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var pause: Task<Void, Never>?
 
@@ -177,7 +179,7 @@ public struct Timing: Sendable {
     // MARK: Asking again and again
 
     func start() {
-        guard loop == nil, !closed else { return }
+        guard loop == nil, !closed, !isPretend else { return }
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.poll()
@@ -254,15 +256,21 @@ public struct Timing: Sendable {
 
     // MARK: What people ask for
 
-    public func loadHistory(hours: Int = 24) async throws { history = try await connect().history(hours: hours) }
-    public func loadDevices() async throws { devices = try await connect().devices() }
+    public func loadHistory(hours: Int = 24) async throws {
+        guard !isPretend else { return }
+        history = try await connect().history(hours: hours)
+    }
+    public func loadDevices() async throws {
+        guard !isPretend else { return }
+        devices = try await connect().devices()
+    }
     public func removeDevice(_ device: PairedApp) async throws {
         try await connect().removeDevice(device.id)
         try await loadDevices()
     }
     /// All alerts that are shown now, on this Mac only.
     public func markAlertsSeen() async throws {
-        guard let top = alerts?.map(\.id).max(), unseen > 0 else { return }
+        guard !isPretend, let top = alerts?.map(\.id).max(), unseen > 0 else { return }
         try await connect().markSeen(upTo: top)
         alerts = alerts?.map { var a = $0; if a.id <= top { a.seen = true }; return a }
     }
@@ -282,3 +290,20 @@ extension Status {
         }
     }
 }
+
+#if DEBUG
+/// For looking at the window without a server.
+extension HomeModel {
+    public func pretend(name: String, address: ServerAddress) -> ServerModel {
+        let s = make(SavedServer(id: UUID(), name: name, address: address, fingerprint: String(repeating: "0", count: 64)))
+        s.isPretend = true
+        servers.append(s)
+        return s
+    }
+}
+extension ServerModel {
+    public func pretend(_ state: State, status: Status? = nil, reached: Date? = nil, alerts: [HomeAlert]? = nil, history: History? = nil, devices: [PairedApp]? = nil) {
+        (self.state, self.status, self.reached, self.alerts, self.history, self.devices) = (state, status, reached, alerts, history, devices)
+    }
+}
+#endif
