@@ -285,7 +285,7 @@ function content() {
   if (problem?.kind === 'certificate') return notice('alerts', 'This is not the server you paired with', [
     `Another computer answers at ${server().address}, or ${name} was set up again. Nothing was sent to it.`,
     'If you set the server up again yourself, forget it here and pair again.'], retry(), chip('Forget this server', 'forget', { 'data-id': state.id, 'data-name': name }));
-  if (problem?.kind === 'unauthorized') return notice('apps', 'Pair again', [`${name} does not know this computer any more. It may have been removed from the paired apps.`],
+  if (problem?.kind === 'unauthorized') return notice('apps', 'Pair again', [problem.message, `Ask ${name} for a new code, and pair this computer once more.`],
     chip('Pair again', 'pair-again'), chip('Forget this server', 'forget', { 'data-id': state.id, 'data-name': name }));
   if (!status && !problem) return notice('home', 'Loading…', [`Asking ${name}.`]);
   if (!status) return notice('home', problem.kind === 'forbidden' ? 'Not from here' : problem.kind === 'unreachable' || problem.kind === 'slow' ? 'Not reached yet' : 'That did not work', [problem.message, ...(api.desktop ? [`Address: ${server().address}`] : [])], retry());
