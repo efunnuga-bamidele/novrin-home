@@ -2,15 +2,20 @@
 "use strict";
 const { askStatus } = require("./shared");
 
-/** `before` is the highest id that was seen in an earlier look, null when there was none. */
-function news(before, alerts) {
+/** The server opens an alert again, with its old id, when it comes back within half an hour. */
+const COMES_BACK = 3600;
+
+/** `before` is the highest id that was seen in an earlier look, null when there was none. `passed` are the ids that
+ * were over before anybody was told, and `now` is the time of the server: such an alert is news when it opens again. */
+function news(before, alerts, passed = [], now = 0) {
   const all = (Array.isArray(alerts) ? alerts : []).filter((one) => Number.isSafeInteger(one?.id));
   const highest = Math.max(0, ...all.map(({ id }) => id));
-  // The first look: remember, and say nothing about what is old.
-  if (before == null) return { highest, fresh: [] };
   // A server that counts from an earlier number again, because its state was restored: only it knows what was seen.
-  const isNew = highest < before ? (one) => one.seen === false : (one) => one.id > before;
-  return { highest, fresh: all.filter((one) => isNew(one) && one.ended == null).sort((a, b) => a.id - b.id) };
+  // The first look: remember, and say nothing about what is old.
+  const isNew = before == null ? (one) => one.ended != null
+    : highest < before ? (one) => one.seen === false : (one) => one.id > before || passed.includes(one.id);
+  const untold = all.filter(isNew).sort((a, b) => a.id - b.id);
+  return { highest, fresh: untold.filter((one) => one.ended == null), passed: untold.filter((one) => one.ended != null && now - one.ended < COMES_BACK).map(({ id }) => id) };
 }
 
 const text = (value, longest) => (typeof value === "string" ? value.slice(0, longest) : "");
@@ -25,11 +30,11 @@ async function look(store, id, call, notify) {
   const server = store.get(id);
   if (!server) return;
   const status = await askStatus(store, id, call);
-  if (server.highest != null && (status.alerts?.latest_id ?? 0) === server.highest) return;
+  if (server.highest != null && !server.passed?.length && (status.alerts?.latest_id ?? 0) === server.highest) return;
   const { alerts } = await call(server, "alerts", { token: server.token });
   if (!store.get(id)) return;
-  const { highest, fresh } = news(store.get(id).highest, alerts);
-  store.setHighest(id, highest);
+  const before = store.get(id), { highest, fresh, passed } = news(before.highest, alerts, before.passed, status.time);
+  store.setHighest(id, highest, passed);
   for (const one of notifications(server.name, fresh)) notify({ ...one, server: id });
 }
 module.exports = { news, notifications, look };

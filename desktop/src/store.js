@@ -79,7 +79,12 @@ function openStore(folder, safeStorage, platform, clock = Date.now) {
       save();
       keepLast();
     },
-    setHighest(id, highest) { const one = find(id); if (one && one.highest !== highest) { one.highest = highest; save(); } },
+    setHighest(id, highest, passed = []) {
+      const one = find(id);
+      if (!one || (one.highest === highest && String(one.passed ?? []) === String(passed))) return;
+      Object.assign(one, { highest, passed });
+      save();
+    },
     /** The last good numbers, for "Not reached since". Written now and then, and when the app quits. */
     setLast(id, status, at = Math.floor(Date.now() / 1000)) {
       if (!find(id)) return;
