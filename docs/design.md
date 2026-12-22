@@ -45,7 +45,7 @@ All but the two pairing calls need `Authorization: Bearer <token>` or the web co
 | `POST /api/v1/logout` | this device forgets itself: its token stops working |
 | `GET /api/v1/status` | everything, see `fixtures/status.json` |
 | `GET /api/v1/history?hours=24` | 1 to 720 hours, at most 300 points, see `fixtures/history.json` |
-| `GET /api/v1/alerts` | newest first, at most 200, see `fixtures/alerts.json` |
+| `GET /api/v1/alerts` | newest first: the last 200, and older ones that are still open, see `fixtures/alerts.json` |
 | `POST /api/v1/alerts/seen` | `{"up_to": <alert id>}` marks these as seen, for this device only |
 | `GET /api/v1/devices` | the paired apps: `{"devices":[{"id","name","added","last_seen","this_one"}]}` |
 | `POST /api/v1/devices/remove` | `{"id":"..."}` |
@@ -59,13 +59,17 @@ Proofs, HMAC-SHA256 as lower-case hex, key = the 10 characters of the code in ca
 ## What the numbers mean
 
 `level` is `ok`, `warning`, `critical` or `unknown` (could not be measured). `status.level` is the worst of the parts, where
-`unknown` counts as `ok`. The server decides the levels; apps never do their own arithmetic on them.
+`unknown` counts as `ok`; only until the first full round of measuring is done it is `unknown` instead of `ok`. `time` is when the
+quick numbers were measured. The server decides the levels; apps never do their own arithmetic on them.
 
 - Disk: warning from 85 % used, critical from 95 %. Temperature: warning from the sensor's own high mark or 80 °C, critical from its critical mark or 95 °C.
 - Backup: warning after `max_age` without a good one, critical after twice that. A target that is set up and never ran: warning.
-- Memory: warning from 90 %, critical from 97 %. Service that should run and does not: critical. Website that does not answer: critical after 2 tries.
+- Memory: warning from 90 %, critical from 97 %. Service that should run and does not: critical, also when it is still or again starting after 5 minutes. Website that does not answer: critical after 2 tries.
 - An **alert** is made when a part goes to warning or critical for two measurements in a row (services and backups at once), and gets `ended` when it is good again.
   A part that hangs around the border does not make a new alert within 30 minutes: the old one opens again.
+- An empty list means that there is none. What could not be asked has rows instead: a service with `running: null`, a backup with
+  `level: "unknown"` (its `detail` says why), a VPN device with `online: null` and `last_seen: null`. When even the names are not
+  known, one row stands for all of them ("3 devices", "Apps of Novrin Server").
 
 ## What every app shows
 

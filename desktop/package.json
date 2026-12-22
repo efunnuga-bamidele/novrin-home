@@ -1,0 +1,114 @@
+{
+  "name": "novrin-home-desktop",
+  "productName": "Novrin Home",
+  "version": "0.1.0",
+  "description": "See how your home server is doing: uptime, disks, temperatures, backups and alerts",
+  "author": "BJTM Technologies",
+  "homepage": "https://github.com/efunnuga-bamidele/novrin-home",
+  "license": "MIT",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "try": "electron scripts/try.js",
+    "icon": "electron scripts/make-icon.js",
+    "look": "electron scripts/look.js",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage rpm --x64 --publish never",
+    "dist:appimage": "electron-builder --linux AppImage --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true,
+    "electron-winstaller": false
+  },
+  "desktopName": "novrin-home.desktop",
+  "build": {
+    "appId": "org.novrin.home.desktop",
+    "productName": "Novrin Home",
+    "artifactName": "NovrinHome-${version}-${os}-${arch}.${ext}",
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json",
+      {
+        "from": "../web",
+        "to": "web",
+        "filter": [
+          "*.html",
+          "*.js",
+          "*.css",
+          "*.svg"
+        ]
+      }
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "packaging"
+    },
+    "protocols": [
+      {
+        "name": "Novrin Home",
+        "schemes": [
+          "novrinhome"
+        ]
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Novrin Home",
+      "include": "packaging/installer.nsh"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "rpm",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Utility",
+      "icon": "assets/icon.png",
+      "executableName": "novrin-home",
+      "syncDesktopName": true,
+      "maintainer": "BJTM Technologies",
+      "synopsis": "See how your home server is doing"
+    },
+    "toolsets": {
+      "appimage": "1.0.3",
+      "nsis": "1.2.1"
+    }
+  }
+}
