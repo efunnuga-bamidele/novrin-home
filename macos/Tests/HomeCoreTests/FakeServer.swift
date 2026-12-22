@@ -8,7 +8,7 @@ let goodCode = "7k3qm-x9t2b", goodToken = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaG
 final class FakeServer {
     let folder: URL
     private(set) var port = 0, fingerprint = ""
-    private var process = Process(), input = Pipe()
+    private var process = Process(), input = Pipe(), ended = DispatchSemaphore(value: 0)
     var address: ServerAddress { ServerAddress(host: "127.0.0.1", port: port)! }
     var link: PairLink { PairLink("novrinhome://pair?h=127.0.0.1&p=\(port)&f=\(fingerprint)&c=\(goodCode)")! }
 
@@ -22,8 +22,9 @@ final class FakeServer {
     deinit { stop(); try? FileManager.default.removeItem(at: folder) }
 
     func start() throws {
-        (process, input) = (Process(), Pipe())
+        (process, input, ended) = (Process(), Pipe(), DispatchSemaphore(value: 0))
         let output = Pipe()
+        process.terminationHandler = { [ended] _ in ended.signal() }
         process.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
         process.arguments = [URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../Support/fake-server.py").standardizedFileURL.path, folder.path, fixtures.path]
         (process.standardInput, process.standardOutput) = (input, output)
@@ -32,7 +33,8 @@ final class FakeServer {
         try #require(words.count == 2)
         (port, fingerprint) = (Int(words[0])!, String(words[1]))
     }
-    func stop() { if process.isRunning { process.terminate(); process.waitUntilExit() } }
+    /// `waitUntilExit` waits for ever now and then when it is called away from the main thread.
+    func stop() { if process.isRunning { process.terminate(); _ = ended.wait(timeout: .now() + 10) } }
 
     func write(_ text: String, to name: String) throws { try Data(text.utf8).write(to: folder.appendingPathComponent(name), options: .atomic) }
     func mode(_ mode: String) throws { try write(mode, to: "mode") }
