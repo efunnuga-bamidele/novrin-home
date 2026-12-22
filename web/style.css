@@ -112,7 +112,7 @@ progress.critical { color: var(--critical); }
 .no-meter { background: none; border: 1px dashed rgb(255 255 255 / .4); }
 .banner { display: flex; align-items: flex-start; gap: .75rem; border-color: rgb(255 200 87 / .55); }
 .banner .sign { width: 1.4rem; margin-top: .1rem; }
-.banner > div { flex: 1; }
+.banner > div, .banner > span { flex: 1; }
 .card .banner { margin-top: .9rem; }
 
 /* Overview */

@@ -119,7 +119,7 @@ async function run() {
   assert.equal(second.requests.length, 0);
   await home.openLink(link);
   assert.equal(home.store().all().length, 2);
-  await until(`(127.0.0.1:${port2})`);
+  await until(`127.0.0.1:${port2} · novrin-server`);
   await both("server-switcher");
   await go("apps");
   await until("Added");

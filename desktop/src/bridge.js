@@ -28,7 +28,7 @@ function createBridge({ store, start, name, paired = () => {}, call = client.cal
       const all = store.all();
       return all.map((one) => {
         const address = pairing.addressOf(one), twice = all.filter((other) => other.name === one.name).length > 1;
-        return { id: one.id, name: twice ? `${one.name} (${address})` : one.name, address, kept: one.kept, last: one.last };
+        return { id: one.id, name: twice ? `${address} · ${one.name}` : one.name, address, kept: one.kept, last: one.last };
       });
     },
     async get(id, what, value) {

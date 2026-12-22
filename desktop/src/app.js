@@ -136,7 +136,7 @@ function start({ hidden = false, notify = systemNotify, ask = systemAsk } = {}) 
 
   /* ---------------- life ---------------- */
 
-  const computerName = () => [...os.hostname().replace(/\.local$/, "")].slice(0, 60).join("") || "Computer";
+  const computerName = () => [...os.hostname().split(".")[0]].slice(0, 60).join("") || "Computer";
   app.on("second-instance", (_event, argv) => ready.then(() => { const link = linkIn(argv); if (link) openLink(link); else show(); }));
   app.on("open-url", (event, link) => { event.preventDefault(); ready.then(() => openLink(link)); });
   app.on("before-quit", () => { quitting = true; });
