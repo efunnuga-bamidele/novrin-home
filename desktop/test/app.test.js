@@ -60,8 +60,10 @@ test("new alerts: silent at first, once each, also after a restart", async (t) =
   assert.deepEqual(await look(), ["N21", "N22", "N23"]);
   list = [24, 25, 26, 27].map((n) => ({ id: n, ended: null, title: `N${n}` })).reverse().concat(list);
   assert.deepEqual(await look(), ["4 new alerts"]);
-  list = [{ id: 2, ended: null, title: "After a new start" }];
-  assert.deepEqual(await look(), [], "ids that go backwards are silent");
+  list = [{ id: 2, ended: null, seen: false, title: "After a restored state" }, { id: 1, ended: null, seen: true, title: "Seen" }];
+  assert.deepEqual(await look(), ["After a restored state"], "ids that go backwards: what the server calls unseen");
+  assert.equal(store.get(id).highest, 2);
+  assert.deepEqual(await look(), [], "and only once");
   list = [{ id: 3, ended: null, title: "Next" }, ...list];
   assert.deepEqual(await look(), ["Next"]);
   list = [];
@@ -146,4 +148,73 @@ test("starting with the computer: a file on Linux, nothing on this Mac or from t
   start.set(false);
   assert.equal(start.isOn(), false);
   for (const [isPackaged, platform] of [[false, "linux"], [true, "darwin"]]) assert.equal(createStart({ app: { isPackaged }, platform, home }).can, false);
+});
+
+test("Linux: what the desktop switched off stays off, and folders that cannot be written stop nothing", (t) => {
+  const home = folder(t), file = path.join(home, ".config/autostart/novrin-home.desktop"), make = (env) => createStart({ app: { isPackaged: true }, platform: "linux", home, env, run() {} });
+  make({ APPIMAGE: "/old/Home.AppImage" }).set(true);
+  const on = fs.readFileSync(file, "utf8");
+  for (const off of [on.replace("enabled=true", "enabled=false"), `${on}Hidden=true\n`]) {
+    fs.writeFileSync(file, off);
+    const start = make({ APPIMAGE: "/new/Home.AppImage" });
+    assert.equal(start.isOn(), false);
+    start.prepare();
+    assert.equal(fs.readFileSync(file, "utf8"), off, "the next start leaves it alone");
+    start.set(true);
+    assert.equal(start.isOn(), true);
+  }
+  const wall = path.join(home, "wall");
+  fs.writeFileSync(wall, "");
+  const start = make({ APPIMAGE: "/new/Home.AppImage", XDG_DATA_HOME: wall });
+  start.prepare();
+  assert.match(start.trouble, /pairing links could not be saved/);
+  assert.doesNotMatch(start.trouble, /starting with/);
+});
+
+test("Windows: starting with the computer and the links are the system's own settings", () => {
+  let login = { openAtLogin: false };
+  const asked = [], app = { isPackaged: true, getLoginItemSettings: (how) => { asked.push(how); return login; }, setLoginItemSettings: (how) => { login = how; }, setAsDefaultProtocolClient: (scheme) => asked.push(scheme) };
+  const start = createStart({ app, platform: "win32", env: {} }), how = { name: "Novrin Home", path: process.execPath, args: ["--background"] };
+  assert.deepEqual([start.can, start.isOn()], [true, false]);
+  start.set(true);
+  assert.deepEqual(login, { ...how, openAtLogin: true });
+  assert.equal(start.isOn(), true);
+  start.prepare();
+  assert.deepEqual(asked, [how, how, "novrinhome"]);
+  start.set(false);
+  assert.equal(start.isOn(), false);
+});
+
+test("a setting that cannot be saved is said in plain words", async (t) => {
+  const start = { can: true, isOn: () => false, trouble: "Not saved.", set() { throw new Error("ENOSPC"); } };
+  const answer = createBridge({ store: openStore(folder(t), fakeSafe()), start, name: "PC" });
+  assert.match((await answer("setStart", [true])).problem.message, /could not be saved/);
+  assert.equal((await answer("settings", [])).data.trouble, "Not saved.");
+});
+
+test("a keyring that opens after the app: the key is read then, and never overwritten with nothing", (t) => {
+  const where = folder(t), saved = () => JSON.parse(fs.readFileSync(path.join(where, "servers.json"), "utf8")).servers[0].secret;
+  const { id } = openStore(where, fakeSafe()).add(server), stored = saved(), NEW = "N".repeat(43);
+  let ready = false, time = 0;
+  const safe = { ...fakeSafe(), isEncryptionAvailable: () => ready }, open = () => openStore(where, safe, "linux", () => time);
+  let store = open();
+  assert.deepEqual([store.safe, store.get(id).token], [false, null]);
+  ready = true; time += 31_000;
+  assert.deepEqual([store.get(id).token, store.safe], [TOKEN, true]);
+  ready = false;
+  store = open();
+  store.add({ ...server, token: NEW });
+  assert.equal(saved(), stored, "the stored key stays");
+  assert.deepEqual([store.get(id).token, store.all()[0].kept], [NEW, false]);
+  ready = true; time += 31_000;
+  assert.deepEqual([store.safe, store.all()[0].kept], [true, true]);
+  assert.equal(openStore(where, fakeSafe()).get(id).token, NEW, "and the new one is written once it can be");
+});
+
+test("isEncryptionAvailable() === false: nothing is written, on every system", (t) => {
+  for (const platform of ["win32", "linux", "darwin"]) {
+    const where = folder(t), store = openStore(where, { ...fakeSafe(), isEncryptionAvailable: () => false, encryptString() { throw new Error("never"); } }, platform), { id } = store.add(server);
+    assert.deepEqual([store.safe, store.get(id).token, store.all()[0].kept], [false, TOKEN, false]);
+    assert.ok(!fs.readFileSync(path.join(where, "servers.json"), "utf8").includes(TOKEN));
+  }
 });

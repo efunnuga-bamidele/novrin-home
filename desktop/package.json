@@ -10,7 +10,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-timeout=30000 test/*.test.js",
     "try": "electron scripts/try.js",
     "icon": "electron scripts/make-icon.js",
     "look": "electron scripts/look.js",

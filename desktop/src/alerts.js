@@ -1,13 +1,16 @@
 // Which alerts are new, and what the notifications say.
 "use strict";
+const { askStatus } = require("./shared");
 
 /** `before` is the highest id that was seen in an earlier look, null when there was none. */
 function news(before, alerts) {
   const all = (Array.isArray(alerts) ? alerts : []).filter((one) => Number.isSafeInteger(one?.id));
   const highest = Math.max(0, ...all.map(({ id }) => id));
-  // The first look, or a server that began counting again: remember, and say nothing about what is old.
-  if (before == null || highest < before) return { highest, fresh: [] };
-  return { highest, fresh: all.filter((one) => one.id > before && one.ended == null).sort((a, b) => a.id - b.id) };
+  // The first look: remember, and say nothing about what is old.
+  if (before == null) return { highest, fresh: [] };
+  // A server that counts from an earlier number again, because its state was restored: only it knows what was seen.
+  const isNew = highest < before ? (one) => one.seen === false : (one) => one.id > before;
+  return { highest, fresh: all.filter((one) => isNew(one) && one.ended == null).sort((a, b) => a.id - b.id) };
 }
 
 const text = (value, longest) => (typeof value === "string" ? value.slice(0, longest) : "");
@@ -20,9 +23,8 @@ function notifications(server, fresh) {
 /** Looks at one server. `highest` is written down before anything is shown, so a crash never shows an alert twice. */
 async function look(store, id, call, notify) {
   const server = store.get(id);
-  if (!server?.token) return;
-  const status = await call(server, "status", { token: server.token });
-  store.setLast(id, status);
+  if (!server) return;
+  const status = await askStatus(store, id, call);
   if (server.highest != null && (status.alerts?.latest_id ?? 0) === server.highest) return;
   const { alerts } = await call(server, "alerts", { token: server.token });
   if (!store.get(id)) return;

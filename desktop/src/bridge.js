@@ -2,7 +2,7 @@
 "use strict";
 const client = require("./client");
 const pairing = require("./pairing");
-const { Trouble, normaliseCode } = require("./shared");
+const { Trouble, askStatus, tokenOf, normaliseCode } = require("./shared");
 
 const FORGET_TIMEOUT = 4000;
 const whole = (n, low, high) => Number.isSafeInteger(n) && n >= low && n <= high;
@@ -18,10 +18,10 @@ const WHAT = {
 };
 const refuse = () => { throw new Trouble("server", "The app did not understand this."); };
 
-/** `store` from store.js, `start` from start.js, `name` of this computer, `call` and `pair` for tests. */
-function createBridge({ store, start, name, paired = () => {}, call = client.call, pair = pairing.pair }) {
+/** `store` from store.js, `start` from start.js, `name` of this computer, `call` and `pair` for tests. `asked` is called after every question for the numbers. */
+function createBridge({ store, start, name, paired = () => {}, asked = () => {}, call = client.call, pair = pairing.pair }) {
   const known = (id) => (isText(id, 100) && store.get(id)) || refuse();
-  const settings = () => ({ name, safe: store.safe, start: start.isOn(), canStart: start.can });
+  const settings = () => ({ name, safe: store.safe, start: start.isOn(), canStart: start.can, ...(start.trouble && { trouble: start.trouble }) });
 
   const calls = {
     servers() {
@@ -34,10 +34,8 @@ function createBridge({ store, start, name, paired = () => {}, call = client.cal
     async get(id, what, value) {
       const server = known(id), ask = typeof what === "string" && Object.hasOwn(WHAT, what) ? WHAT[what] : refuse();
       if (!ask.fits(value)) refuse();
-      if (!server.token) throw new Trouble("unauthorized", store.safe ? "This computer cannot read its key for this server any more." : "This computer has no safe place for keys, so it was paired only until you quit the app.");
-      const data = await call(server, ask.path(value), { token: server.token, body: ask.body?.(value) });
-      if (what === "status") store.setLast(id, data);
-      return data;
+      if (what === "status") try { return await askStatus(store, id, call); } finally { asked(); }
+      return call(server, ask.path(value), { token: tokenOf(store, server), body: ask.body?.(value) });
     },
     async pair(how) {
       if (!how || typeof how !== "object") refuse();
@@ -60,7 +58,7 @@ function createBridge({ store, start, name, paired = () => {}, call = client.cal
     settings,
     setStart(on) {
       if (typeof on !== "boolean" || !start.can) refuse();
-      start.set(on);
+      try { start.set(on); } catch { throw new Trouble("server", "The setting could not be saved. Is the disk full, or its folder locked?"); }
       return settings();
     },
   };
