@@ -1,0 +1,24 @@
+{
+  "name": "novrin-home-desktop",
+  "productName": "Novrin Home",
+  "version": "0.1.0",
+  "description": "See how your home server is doing: uptime, disks, temperatures, backups and alerts",
+  "author": "BJTM Technologies",
+  "homepage": "https://github.com/efunnuga-bamidele/novrin-home",
+  "license": "MIT",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "icon": "electron scripts/make-icon.js",
+    "look": "electron scripts/look.js"
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true,
+    "electron-winstaller": false
+  }
+}
