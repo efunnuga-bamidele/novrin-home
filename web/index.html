@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#14616b">
+  <meta name="referrer" content="no-referrer">
+  <title>Novrin Home</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Go to the content</a>
+  <div class="backdrop" aria-hidden="true"></div>
+  <div id="shell">
+    <header id="side"></header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <p id="announce" class="only-heard" role="status"></p>
+  <dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text">
+    <form method="dialog">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <div class="row end">
+        <button class="chip" value="no" id="ask-no">Cancel</button>
+        <button class="chip strong" value="yes" id="ask-yes"></button>
+      </div>
+    </form>
+  </dialog>
+  <noscript><p class="note">Novrin Home needs JavaScript. It all comes from your own server.</p></noscript>
+</body>
+</html>
