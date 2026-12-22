@@ -1,0 +1,2310 @@
+{
+ "hours": 24,
+ "step_seconds": 300,
+ "points": [
+  {
+   "time": 1766325600,
+   "cpu": 10.0,
+   "memory": 33.0,
+   "temperature": 48.0,
+   "received_per_second": 0,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766325900,
+   "cpu": 20.5,
+   "memory": 33.6,
+   "temperature": 51.5,
+   "received_per_second": 1850000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766326200,
+   "cpu": 31.0,
+   "memory": 34.2,
+   "temperature": 55.0,
+   "received_per_second": 1200000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766326500,
+   "cpu": 41.5,
+   "memory": 34.8,
+   "temperature": 58.5,
+   "received_per_second": 550000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766326800,
+   "cpu": 17.5,
+   "memory": 35.4,
+   "temperature": 50.1,
+   "received_per_second": 2400000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766327100,
+   "cpu": 28.0,
+   "memory": 33.0,
+   "temperature": 53.6,
+   "received_per_second": 1750000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766327400,
+   "cpu": 38.5,
+   "memory": 33.6,
+   "temperature": 57.1,
+   "received_per_second": 1100000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766327700,
+   "cpu": 14.5,
+   "memory": 34.2,
+   "temperature": 48.7,
+   "received_per_second": 450000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766328000,
+   "cpu": 25.0,
+   "memory": 34.8,
+   "temperature": 52.2,
+   "received_per_second": 2300000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766328300,
+   "cpu": 35.5,
+   "memory": 35.4,
+   "temperature": 55.7,
+   "received_per_second": 1650000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766328600,
+   "cpu": 11.5,
+   "memory": 33.0,
+   "temperature": 59.2,
+   "received_per_second": 1000000,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766328900,
+   "cpu": 22.0,
+   "memory": 33.6,
+   "temperature": 50.8,
+   "received_per_second": 350000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766329200,
+   "cpu": 32.5,
+   "memory": 34.2,
+   "temperature": 54.3,
+   "received_per_second": 2200000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766329500,
+   "cpu": 43.0,
+   "memory": 34.8,
+   "temperature": 57.8,
+   "received_per_second": 1550000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766329800,
+   "cpu": 19.0,
+   "memory": 35.4,
+   "temperature": 49.4,
+   "received_per_second": 900000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766330100,
+   "cpu": 29.5,
+   "memory": 33.0,
+   "temperature": 52.9,
+   "received_per_second": 250000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766330400,
+   "cpu": 40.0,
+   "memory": 33.6,
+   "temperature": 56.4,
+   "received_per_second": 2100000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766330700,
+   "cpu": 16.0,
+   "memory": 34.2,
+   "temperature": 48.0,
+   "received_per_second": 1450000,
+   "sent_per_second": 380000
+  },
+  {
+   "time": 1766331000,
+   "cpu": 26.5,
+   "memory": 34.8,
+   "temperature": 51.5,
+   "received_per_second": 800000,
+   "sent_per_second": 120000
+  },
+  {
+   "time": 1766331300,
+   "cpu": 37.0,
+   "memory": 35.4,
+   "temperature": 55.0,
+   "received_per_second": 150000,
+   "sent_per_second": 460000
+  },
+  {
+   "time": 1766331600,
+   "cpu": 13.0,
+   "memory": 33.0,
+   "temperature": 58.5,
+   "received_per_second": 2000000,
+   "sent_per_second": 200000
+  },
+  {
+   "time": 1766331900,
+   "cpu": 23.5,
+   "memory": 33.6,
+   "temperature": 50.1,
+   "received_per_second": 1350000,
+   "sent_per_second": 540000
+  },
+  {
+   "time": 1766332200,
+   "cpu": 34.0,
+   "memory": 34.2,
+   "temperature": 53.6,
+   "received_per_second": 700000,
+   "sent_per_second": 280000
+  },
+  {
+   "time": 1766332500,
+   "cpu": 10.0,
+   "memory": 34.8,
+   "temperature": 57.1,
+   "received_per_second": 50000,
+   "sent_per_second": 20000
+  },
+  {
+   "time": 1766332800,
+   "cpu": 20.5,
+   "memory": 35.4,
+   "temperature": 48.7,
+   "received_per_second": 1900000,
+   "sent_per_second": 360000
+  },
+  {
+   "time": 1766333100,
+   "cpu": 31.0,
+   "memory": 33.0,
+   "temperature": 52.2,
+   "received_per_second": 1250000,
+   "sent_per_second": 100000
+  },
+  {
+   "time": 1766333400,
+   "cpu": 41.5,
+   "memory": 33.6,
+   "temperature": 55.7,
+   "received_per_second": 600000,
+   "sent_per_second": 440000
+  },
+  {
+   "time": 1766333700,
+   "cpu": 17.5,
+   "memory": 34.2,
+   "temperature": 59.2,
+   "received_per_second": 2450000,
+   "sent_per_second": 180000
+  },
+  {
+   "time": 1766334000,
+   "cpu": 28.0,
+   "memory": 34.8,
+   "temperature": 50.8,
+   "received_per_second": 1800000,
+   "sent_per_second": 520000
+  },
+  {
+   "time": 1766334300,
+   "cpu": 38.5,
+   "memory": 35.4,
+   "temperature": 54.3,
+   "received_per_second": 1150000,
+   "sent_per_second": 260000
+  },
+  {
+   "time": 1766334600,
+   "cpu": 14.5,
+   "memory": 33.0,
+   "temperature": 57.8,
+   "received_per_second": 500000,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766334900,
+   "cpu": 25.0,
+   "memory": 33.6,
+   "temperature": 49.4,
+   "received_per_second": 2350000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766335200,
+   "cpu": 35.5,
+   "memory": 34.2,
+   "temperature": 52.9,
+   "received_per_second": 1700000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766335500,
+   "cpu": 11.5,
+   "memory": 34.8,
+   "temperature": 56.4,
+   "received_per_second": 1050000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766335800,
+   "cpu": 22.0,
+   "memory": 35.4,
+   "temperature": 48.0,
+   "received_per_second": 400000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766336100,
+   "cpu": 32.5,
+   "memory": 33.0,
+   "temperature": 51.5,
+   "received_per_second": 2250000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766336400,
+   "cpu": 43.0,
+   "memory": 33.6,
+   "temperature": 55.0,
+   "received_per_second": 1600000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766336700,
+   "cpu": 19.0,
+   "memory": 34.2,
+   "temperature": 58.5,
+   "received_per_second": 950000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766337000,
+   "cpu": 29.5,
+   "memory": 34.8,
+   "temperature": 50.1,
+   "received_per_second": 300000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766337300,
+   "cpu": 40.0,
+   "memory": 35.4,
+   "temperature": 53.6,
+   "received_per_second": 2150000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766337600,
+   "cpu": 16.0,
+   "memory": 33.0,
+   "temperature": 57.1,
+   "received_per_second": 1500000,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766337900,
+   "cpu": 26.5,
+   "memory": 33.6,
+   "temperature": 48.7,
+   "received_per_second": 850000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766338200,
+   "cpu": 37.0,
+   "memory": 34.2,
+   "temperature": 52.2,
+   "received_per_second": 200000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766338500,
+   "cpu": 13.0,
+   "memory": 34.8,
+   "temperature": 55.7,
+   "received_per_second": 2050000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766338800,
+   "cpu": 23.5,
+   "memory": 35.4,
+   "temperature": 59.2,
+   "received_per_second": 1400000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766339100,
+   "cpu": 34.0,
+   "memory": 33.0,
+   "temperature": 50.8,
+   "received_per_second": 750000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766339400,
+   "cpu": 10.0,
+   "memory": 33.6,
+   "temperature": 54.3,
+   "received_per_second": 100000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766339700,
+   "cpu": 20.5,
+   "memory": 34.2,
+   "temperature": 57.8,
+   "received_per_second": 1950000,
+   "sent_per_second": 380000
+  },
+  {
+   "time": 1766340000,
+   "cpu": 31.0,
+   "memory": 34.8,
+   "temperature": 49.4,
+   "received_per_second": 1300000,
+   "sent_per_second": 120000
+  },
+  {
+   "time": 1766340300,
+   "cpu": 41.5,
+   "memory": 35.4,
+   "temperature": 52.9,
+   "received_per_second": 650000,
+   "sent_per_second": 460000
+  },
+  {
+   "time": 1766340600,
+   "cpu": 17.5,
+   "memory": 33.0,
+   "temperature": 56.4,
+   "received_per_second": 0,
+   "sent_per_second": 200000
+  },
+  {
+   "time": 1766340900,
+   "cpu": 28.0,
+   "memory": 33.6,
+   "temperature": 48.0,
+   "received_per_second": 1850000,
+   "sent_per_second": 540000
+  },
+  {
+   "time": 1766341200,
+   "cpu": 38.5,
+   "memory": 34.2,
+   "temperature": 51.5,
+   "received_per_second": 1200000,
+   "sent_per_second": 280000
+  },
+  {
+   "time": 1766341500,
+   "cpu": 14.5,
+   "memory": 34.8,
+   "temperature": 55.0,
+   "received_per_second": 550000,
+   "sent_per_second": 20000
+  },
+  {
+   "time": 1766341800,
+   "cpu": 25.0,
+   "memory": 35.4,
+   "temperature": 58.5,
+   "received_per_second": 2400000,
+   "sent_per_second": 360000
+  },
+  {
+   "time": 1766342100,
+   "cpu": 35.5,
+   "memory": 33.0,
+   "temperature": 50.1,
+   "received_per_second": 1750000,
+   "sent_per_second": 100000
+  },
+  {
+   "time": 1766342400,
+   "cpu": 11.5,
+   "memory": 33.6,
+   "temperature": 53.6,
+   "received_per_second": 1100000,
+   "sent_per_second": 440000
+  },
+  {
+   "time": 1766342700,
+   "cpu": 22.0,
+   "memory": 34.2,
+   "temperature": 57.1,
+   "received_per_second": 450000,
+   "sent_per_second": 180000
+  },
+  {
+   "time": 1766343000,
+   "cpu": 32.5,
+   "memory": 34.8,
+   "temperature": 48.7,
+   "received_per_second": 2300000,
+   "sent_per_second": 520000
+  },
+  {
+   "time": 1766343300,
+   "cpu": 43.0,
+   "memory": 35.4,
+   "temperature": 52.2,
+   "received_per_second": 1650000,
+   "sent_per_second": 260000
+  },
+  {
+   "time": 1766343600,
+   "cpu": 19.0,
+   "memory": 33.0,
+   "temperature": 55.7,
+   "received_per_second": 1000000,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766343900,
+   "cpu": 29.5,
+   "memory": 33.6,
+   "temperature": 59.2,
+   "received_per_second": 350000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766344200,
+   "cpu": 40.0,
+   "memory": 34.2,
+   "temperature": 50.8,
+   "received_per_second": 2200000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766344500,
+   "cpu": 16.0,
+   "memory": 34.8,
+   "temperature": 54.3,
+   "received_per_second": 1550000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766344800,
+   "cpu": 26.5,
+   "memory": 35.4,
+   "temperature": 57.8,
+   "received_per_second": 900000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766345100,
+   "cpu": 37.0,
+   "memory": 33.0,
+   "temperature": 49.4,
+   "received_per_second": 250000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766345400,
+   "cpu": 13.0,
+   "memory": 33.6,
+   "temperature": 52.9,
+   "received_per_second": 2100000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766345700,
+   "cpu": 23.5,
+   "memory": 34.2,
+   "temperature": 56.4,
+   "received_per_second": 1450000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766346000,
+   "cpu": 34.0,
+   "memory": 34.8,
+   "temperature": 48.0,
+   "received_per_second": 800000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766346300,
+   "cpu": 10.0,
+   "memory": 35.4,
+   "temperature": 51.5,
+   "received_per_second": 150000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766346600,
+   "cpu": 20.5,
+   "memory": 33.0,
+   "temperature": 55.0,
+   "received_per_second": 2000000,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766346900,
+   "cpu": 31.0,
+   "memory": 33.6,
+   "temperature": 58.5,
+   "received_per_second": 1350000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766347200,
+   "cpu": 41.5,
+   "memory": 34.2,
+   "temperature": 50.1,
+   "received_per_second": 700000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766347500,
+   "cpu": 17.5,
+   "memory": 34.8,
+   "temperature": 53.6,
+   "received_per_second": 50000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766347800,
+   "cpu": 28.0,
+   "memory": 35.4,
+   "temperature": 57.1,
+   "received_per_second": 1900000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766348100,
+   "cpu": 38.5,
+   "memory": 33.0,
+   "temperature": 48.7,
+   "received_per_second": 1250000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766348400,
+   "cpu": 14.5,
+   "memory": 33.6,
+   "temperature": 52.2,
+   "received_per_second": 600000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766348700,
+   "cpu": 25.0,
+   "memory": 34.2,
+   "temperature": 55.7,
+   "received_per_second": 2450000,
+   "sent_per_second": 380000
+  },
+  {
+   "time": 1766349000,
+   "cpu": 35.5,
+   "memory": 34.8,
+   "temperature": 59.2,
+   "received_per_second": 1800000,
+   "sent_per_second": 120000
+  },
+  {
+   "time": 1766349300,
+   "cpu": 11.5,
+   "memory": 35.4,
+   "temperature": 50.8,
+   "received_per_second": 1150000,
+   "sent_per_second": 460000
+  },
+  {
+   "time": 1766349600,
+   "cpu": 22.0,
+   "memory": 33.0,
+   "temperature": 54.3,
+   "received_per_second": 500000,
+   "sent_per_second": 200000
+  },
+  {
+   "time": 1766349900,
+   "cpu": 32.5,
+   "memory": 33.6,
+   "temperature": 57.8,
+   "received_per_second": 2350000,
+   "sent_per_second": 540000
+  },
+  {
+   "time": 1766350200,
+   "cpu": 43.0,
+   "memory": 34.2,
+   "temperature": 49.4,
+   "received_per_second": 1700000,
+   "sent_per_second": 280000
+  },
+  {
+   "time": 1766350500,
+   "cpu": 19.0,
+   "memory": 34.8,
+   "temperature": 52.9,
+   "received_per_second": 1050000,
+   "sent_per_second": 20000
+  },
+  {
+   "time": 1766350800,
+   "cpu": 29.5,
+   "memory": 35.4,
+   "temperature": 56.4,
+   "received_per_second": 400000,
+   "sent_per_second": 360000
+  },
+  {
+   "time": 1766351100,
+   "cpu": 40.0,
+   "memory": 33.0,
+   "temperature": 48.0,
+   "received_per_second": 2250000,
+   "sent_per_second": 100000
+  },
+  {
+   "time": 1766351400,
+   "cpu": 16.0,
+   "memory": 33.6,
+   "temperature": 51.5,
+   "received_per_second": 1600000,
+   "sent_per_second": 440000
+  },
+  {
+   "time": 1766351700,
+   "cpu": 26.5,
+   "memory": 34.2,
+   "temperature": 55.0,
+   "received_per_second": 950000,
+   "sent_per_second": 180000
+  },
+  {
+   "time": 1766352000,
+   "cpu": 37.0,
+   "memory": 34.8,
+   "temperature": 58.5,
+   "received_per_second": 300000,
+   "sent_per_second": 520000
+  },
+  {
+   "time": 1766352300,
+   "cpu": 13.0,
+   "memory": 35.4,
+   "temperature": 50.1,
+   "received_per_second": 2150000,
+   "sent_per_second": 260000
+  },
+  {
+   "time": 1766352600,
+   "cpu": 23.5,
+   "memory": 33.0,
+   "temperature": 53.6,
+   "received_per_second": 1500000,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766352900,
+   "cpu": 34.0,
+   "memory": 33.6,
+   "temperature": 57.1,
+   "received_per_second": 850000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766353200,
+   "cpu": 10.0,
+   "memory": 34.2,
+   "temperature": 48.7,
+   "received_per_second": 200000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766353500,
+   "cpu": 20.5,
+   "memory": 34.8,
+   "temperature": 52.2,
+   "received_per_second": 2050000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766353800,
+   "cpu": 31.0,
+   "memory": 35.4,
+   "temperature": 55.7,
+   "received_per_second": 1400000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766354100,
+   "cpu": 41.5,
+   "memory": 33.0,
+   "temperature": 59.2,
+   "received_per_second": 750000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766354400,
+   "cpu": 17.5,
+   "memory": 33.6,
+   "temperature": 50.8,
+   "received_per_second": 100000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766354700,
+   "cpu": 28.0,
+   "memory": 34.2,
+   "temperature": 54.3,
+   "received_per_second": 1950000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766355000,
+   "cpu": 38.5,
+   "memory": 34.8,
+   "temperature": 57.8,
+   "received_per_second": 1300000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766355300,
+   "cpu": 14.5,
+   "memory": 35.4,
+   "temperature": 49.4,
+   "received_per_second": 650000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766355600,
+   "cpu": 25.0,
+   "memory": 33.0,
+   "temperature": 52.9,
+   "received_per_second": 0,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766355900,
+   "cpu": 35.5,
+   "memory": 33.6,
+   "temperature": null,
+   "received_per_second": 1850000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766356200,
+   "cpu": 11.5,
+   "memory": 34.2,
+   "temperature": null,
+   "received_per_second": 1200000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766356500,
+   "cpu": 22.0,
+   "memory": 34.8,
+   "temperature": null,
+   "received_per_second": 550000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766356800,
+   "cpu": 32.5,
+   "memory": 35.4,
+   "temperature": null,
+   "received_per_second": 2400000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766357100,
+   "cpu": 43.0,
+   "memory": 33.0,
+   "temperature": null,
+   "received_per_second": 1750000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766357400,
+   "cpu": 19.0,
+   "memory": 33.6,
+   "temperature": 50.1,
+   "received_per_second": 1100000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766357700,
+   "cpu": 29.5,
+   "memory": 34.2,
+   "temperature": 53.6,
+   "received_per_second": 450000,
+   "sent_per_second": 380000
+  },
+  {
+   "time": 1766358000,
+   "cpu": 40.0,
+   "memory": 34.8,
+   "temperature": 57.1,
+   "received_per_second": 2300000,
+   "sent_per_second": 120000
+  },
+  {
+   "time": 1766358300,
+   "cpu": 16.0,
+   "memory": 35.4,
+   "temperature": 48.7,
+   "received_per_second": 1650000,
+   "sent_per_second": 460000
+  },
+  {
+   "time": 1766358600,
+   "cpu": 26.5,
+   "memory": 33.0,
+   "temperature": 52.2,
+   "received_per_second": 1000000,
+   "sent_per_second": 200000
+  },
+  {
+   "time": 1766358900,
+   "cpu": 37.0,
+   "memory": 33.6,
+   "temperature": 55.7,
+   "received_per_second": 350000,
+   "sent_per_second": 540000
+  },
+  {
+   "time": 1766359200,
+   "cpu": 13.0,
+   "memory": 34.2,
+   "temperature": 59.2,
+   "received_per_second": 2200000,
+   "sent_per_second": 280000
+  },
+  {
+   "time": 1766359500,
+   "cpu": 23.5,
+   "memory": 34.8,
+   "temperature": 50.8,
+   "received_per_second": 1550000,
+   "sent_per_second": 20000
+  },
+  {
+   "time": 1766359800,
+   "cpu": 34.0,
+   "memory": 35.4,
+   "temperature": 54.3,
+   "received_per_second": 900000,
+   "sent_per_second": 360000
+  },
+  {
+   "time": 1766360100,
+   "cpu": 10.0,
+   "memory": 33.0,
+   "temperature": 57.8,
+   "received_per_second": 250000,
+   "sent_per_second": 100000
+  },
+  {
+   "time": 1766360400,
+   "cpu": 20.5,
+   "memory": 33.6,
+   "temperature": 49.4,
+   "received_per_second": 2100000,
+   "sent_per_second": 440000
+  },
+  {
+   "time": 1766360700,
+   "cpu": 31.0,
+   "memory": 34.2,
+   "temperature": 52.9,
+   "received_per_second": 1450000,
+   "sent_per_second": 180000
+  },
+  {
+   "time": 1766361000,
+   "cpu": 41.5,
+   "memory": 34.8,
+   "temperature": 56.4,
+   "received_per_second": 800000,
+   "sent_per_second": 520000
+  },
+  {
+   "time": 1766361300,
+   "cpu": 17.5,
+   "memory": 35.4,
+   "temperature": 48.0,
+   "received_per_second": 150000,
+   "sent_per_second": 260000
+  },
+  {
+   "time": 1766361600,
+   "cpu": 28.0,
+   "memory": 33.0,
+   "temperature": 51.5,
+   "received_per_second": 2000000,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766361900,
+   "cpu": 38.5,
+   "memory": 33.6,
+   "temperature": 55.0,
+   "received_per_second": 1350000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766362200,
+   "cpu": 14.5,
+   "memory": 34.2,
+   "temperature": 58.5,
+   "received_per_second": 700000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766362500,
+   "cpu": 25.0,
+   "memory": 34.8,
+   "temperature": 50.1,
+   "received_per_second": 50000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766362800,
+   "cpu": 35.5,
+   "memory": 35.4,
+   "temperature": 53.6,
+   "received_per_second": 1900000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766363100,
+   "cpu": 11.5,
+   "memory": 33.0,
+   "temperature": 57.1,
+   "received_per_second": 1250000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766363400,
+   "cpu": 22.0,
+   "memory": 33.6,
+   "temperature": 48.7,
+   "received_per_second": 600000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766363700,
+   "cpu": 32.5,
+   "memory": 34.2,
+   "temperature": 52.2,
+   "received_per_second": 2450000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766364000,
+   "cpu": 43.0,
+   "memory": 34.8,
+   "temperature": 55.7,
+   "received_per_second": 1800000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766364300,
+   "cpu": 19.0,
+   "memory": 35.4,
+   "temperature": 59.2,
+   "received_per_second": 1150000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766364600,
+   "cpu": 29.5,
+   "memory": 33.0,
+   "temperature": 50.8,
+   "received_per_second": 500000,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766364900,
+   "cpu": 40.0,
+   "memory": 33.6,
+   "temperature": 54.3,
+   "received_per_second": 2350000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766365200,
+   "cpu": 16.0,
+   "memory": 34.2,
+   "temperature": 57.8,
+   "received_per_second": 1700000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766365500,
+   "cpu": 26.5,
+   "memory": 34.8,
+   "temperature": 49.4,
+   "received_per_second": 1050000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766365800,
+   "cpu": 37.0,
+   "memory": 35.4,
+   "temperature": 52.9,
+   "received_per_second": 400000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766366100,
+   "cpu": 13.0,
+   "memory": 33.0,
+   "temperature": 56.4,
+   "received_per_second": 2250000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766366400,
+   "cpu": 23.5,
+   "memory": 33.6,
+   "temperature": 48.0,
+   "received_per_second": 1600000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766366700,
+   "cpu": 34.0,
+   "memory": 34.2,
+   "temperature": 51.5,
+   "received_per_second": 950000,
+   "sent_per_second": 380000
+  },
+  {
+   "time": 1766367000,
+   "cpu": 10.0,
+   "memory": 34.8,
+   "temperature": 55.0,
+   "received_per_second": 300000,
+   "sent_per_second": 120000
+  },
+  {
+   "time": 1766367300,
+   "cpu": 20.5,
+   "memory": 35.4,
+   "temperature": 58.5,
+   "received_per_second": 2150000,
+   "sent_per_second": 460000
+  },
+  {
+   "time": 1766367600,
+   "cpu": 31.0,
+   "memory": 33.0,
+   "temperature": 50.1,
+   "received_per_second": 1500000,
+   "sent_per_second": 200000
+  },
+  {
+   "time": 1766367900,
+   "cpu": 41.5,
+   "memory": 33.6,
+   "temperature": 53.6,
+   "received_per_second": 850000,
+   "sent_per_second": 540000
+  },
+  {
+   "time": 1766368200,
+   "cpu": 17.5,
+   "memory": 34.2,
+   "temperature": 57.1,
+   "received_per_second": 200000,
+   "sent_per_second": 280000
+  },
+  {
+   "time": 1766368500,
+   "cpu": 28.0,
+   "memory": 34.8,
+   "temperature": 48.7,
+   "received_per_second": 2050000,
+   "sent_per_second": 20000
+  },
+  {
+   "time": 1766368800,
+   "cpu": 38.5,
+   "memory": 35.4,
+   "temperature": 52.2,
+   "received_per_second": 1400000,
+   "sent_per_second": 360000
+  },
+  {
+   "time": 1766369100,
+   "cpu": 14.5,
+   "memory": 33.0,
+   "temperature": 55.7,
+   "received_per_second": 750000,
+   "sent_per_second": 100000
+  },
+  {
+   "time": 1766369400,
+   "cpu": 25.0,
+   "memory": 33.6,
+   "temperature": 59.2,
+   "received_per_second": 100000,
+   "sent_per_second": 440000
+  },
+  {
+   "time": 1766369700,
+   "cpu": 35.5,
+   "memory": 34.2,
+   "temperature": 50.8,
+   "received_per_second": 1950000,
+   "sent_per_second": 180000
+  },
+  {
+   "time": 1766370000,
+   "cpu": 11.5,
+   "memory": 34.8,
+   "temperature": 54.3,
+   "received_per_second": 1300000,
+   "sent_per_second": 520000
+  },
+  {
+   "time": 1766370300,
+   "cpu": 22.0,
+   "memory": 35.4,
+   "temperature": 57.8,
+   "received_per_second": 650000,
+   "sent_per_second": 260000
+  },
+  {
+   "time": 1766370600,
+   "cpu": 32.5,
+   "memory": 33.0,
+   "temperature": 49.4,
+   "received_per_second": 0,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766370900,
+   "cpu": 43.0,
+   "memory": 33.6,
+   "temperature": 52.9,
+   "received_per_second": 1850000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766371200,
+   "cpu": 19.0,
+   "memory": 34.2,
+   "temperature": 56.4,
+   "received_per_second": 1200000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766371500,
+   "cpu": 29.5,
+   "memory": 34.8,
+   "temperature": 48.0,
+   "received_per_second": 550000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766371800,
+   "cpu": 40.0,
+   "memory": 35.4,
+   "temperature": 51.5,
+   "received_per_second": 2400000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766372100,
+   "cpu": 16.0,
+   "memory": 33.0,
+   "temperature": 55.0,
+   "received_per_second": 1750000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766372400,
+   "cpu": 26.5,
+   "memory": 33.6,
+   "temperature": 58.5,
+   "received_per_second": 1100000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766372700,
+   "cpu": 37.0,
+   "memory": 34.2,
+   "temperature": 50.1,
+   "received_per_second": 450000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766373000,
+   "cpu": 13.0,
+   "memory": 34.8,
+   "temperature": 53.6,
+   "received_per_second": 2300000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766373300,
+   "cpu": 23.5,
+   "memory": 35.4,
+   "temperature": 57.1,
+   "received_per_second": 1650000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766373600,
+   "cpu": 34.0,
+   "memory": 33.0,
+   "temperature": 48.7,
+   "received_per_second": 1000000,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766373900,
+   "cpu": 10.0,
+   "memory": 33.6,
+   "temperature": 52.2,
+   "received_per_second": 350000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766374200,
+   "cpu": 20.5,
+   "memory": 34.2,
+   "temperature": 55.7,
+   "received_per_second": 2200000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766374500,
+   "cpu": 31.0,
+   "memory": 34.8,
+   "temperature": 59.2,
+   "received_per_second": 1550000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766374800,
+   "cpu": 41.5,
+   "memory": 35.4,
+   "temperature": 50.8,
+   "received_per_second": 900000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766375100,
+   "cpu": 17.5,
+   "memory": 33.0,
+   "temperature": 54.3,
+   "received_per_second": 250000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766375400,
+   "cpu": 28.0,
+   "memory": 33.6,
+   "temperature": 57.8,
+   "received_per_second": 2100000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766375700,
+   "cpu": 38.5,
+   "memory": 34.2,
+   "temperature": 49.4,
+   "received_per_second": 1450000,
+   "sent_per_second": 380000
+  },
+  {
+   "time": 1766376000,
+   "cpu": 14.5,
+   "memory": 34.8,
+   "temperature": 52.9,
+   "received_per_second": 800000,
+   "sent_per_second": 120000
+  },
+  {
+   "time": 1766376300,
+   "cpu": 25.0,
+   "memory": 35.4,
+   "temperature": 56.4,
+   "received_per_second": 150000,
+   "sent_per_second": 460000
+  },
+  {
+   "time": 1766376600,
+   "cpu": 35.5,
+   "memory": 33.0,
+   "temperature": 48.0,
+   "received_per_second": 2000000,
+   "sent_per_second": 200000
+  },
+  {
+   "time": 1766376900,
+   "cpu": 11.5,
+   "memory": 33.6,
+   "temperature": 51.5,
+   "received_per_second": 1350000,
+   "sent_per_second": 540000
+  },
+  {
+   "time": 1766377200,
+   "cpu": 22.0,
+   "memory": 34.2,
+   "temperature": 55.0,
+   "received_per_second": 700000,
+   "sent_per_second": 280000
+  },
+  {
+   "time": 1766377500,
+   "cpu": 32.5,
+   "memory": 34.8,
+   "temperature": 58.5,
+   "received_per_second": 50000,
+   "sent_per_second": 20000
+  },
+  {
+   "time": 1766377800,
+   "cpu": 43.0,
+   "memory": 35.4,
+   "temperature": 50.1,
+   "received_per_second": 1900000,
+   "sent_per_second": 360000
+  },
+  {
+   "time": 1766378100,
+   "cpu": 19.0,
+   "memory": 33.0,
+   "temperature": 53.6,
+   "received_per_second": 1250000,
+   "sent_per_second": 100000
+  },
+  {
+   "time": 1766378400,
+   "cpu": 29.5,
+   "memory": 33.6,
+   "temperature": 57.1,
+   "received_per_second": 600000,
+   "sent_per_second": 440000
+  },
+  {
+   "time": 1766378700,
+   "cpu": 40.0,
+   "memory": 34.2,
+   "temperature": 48.7,
+   "received_per_second": 2450000,
+   "sent_per_second": 180000
+  },
+  {
+   "time": 1766379000,
+   "cpu": 16.0,
+   "memory": 34.8,
+   "temperature": 52.2,
+   "received_per_second": 1800000,
+   "sent_per_second": 520000
+  },
+  {
+   "time": 1766379300,
+   "cpu": 26.5,
+   "memory": 35.4,
+   "temperature": 55.7,
+   "received_per_second": 1150000,
+   "sent_per_second": 260000
+  },
+  {
+   "time": 1766379600,
+   "cpu": 37.0,
+   "memory": 33.0,
+   "temperature": 59.2,
+   "received_per_second": 500000,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766379900,
+   "cpu": 13.0,
+   "memory": 33.6,
+   "temperature": 50.8,
+   "received_per_second": 2350000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766380200,
+   "cpu": 23.5,
+   "memory": 34.2,
+   "temperature": 54.3,
+   "received_per_second": 1700000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766380500,
+   "cpu": 34.0,
+   "memory": 34.8,
+   "temperature": 57.8,
+   "received_per_second": 1050000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766380800,
+   "cpu": 10.0,
+   "memory": 35.4,
+   "temperature": 49.4,
+   "received_per_second": 400000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766381100,
+   "cpu": 20.5,
+   "memory": 33.0,
+   "temperature": 52.9,
+   "received_per_second": 2250000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766381400,
+   "cpu": 31.0,
+   "memory": 33.6,
+   "temperature": 56.4,
+   "received_per_second": 1600000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766381700,
+   "cpu": 41.5,
+   "memory": 34.2,
+   "temperature": 48.0,
+   "received_per_second": 950000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766382000,
+   "cpu": 17.5,
+   "memory": 34.8,
+   "temperature": 51.5,
+   "received_per_second": 300000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766382300,
+   "cpu": 28.0,
+   "memory": 35.4,
+   "temperature": 55.0,
+   "received_per_second": 2150000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766382600,
+   "cpu": 38.5,
+   "memory": 33.0,
+   "temperature": 58.5,
+   "received_per_second": 1500000,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766382900,
+   "cpu": 14.5,
+   "memory": 33.6,
+   "temperature": 50.1,
+   "received_per_second": 850000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766383200,
+   "cpu": 25.0,
+   "memory": 34.2,
+   "temperature": 53.6,
+   "received_per_second": 200000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766383500,
+   "cpu": 35.5,
+   "memory": 34.8,
+   "temperature": 57.1,
+   "received_per_second": 2050000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766383800,
+   "cpu": 11.5,
+   "memory": 35.4,
+   "temperature": 48.7,
+   "received_per_second": 1400000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766384100,
+   "cpu": 22.0,
+   "memory": 33.0,
+   "temperature": 52.2,
+   "received_per_second": 750000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766384400,
+   "cpu": 32.5,
+   "memory": 33.6,
+   "temperature": 55.7,
+   "received_per_second": 100000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766384700,
+   "cpu": 43.0,
+   "memory": 34.2,
+   "temperature": 59.2,
+   "received_per_second": 1950000,
+   "sent_per_second": 380000
+  },
+  {
+   "time": 1766385000,
+   "cpu": 19.0,
+   "memory": 34.8,
+   "temperature": 50.8,
+   "received_per_second": 1300000,
+   "sent_per_second": 120000
+  },
+  {
+   "time": 1766385300,
+   "cpu": 29.5,
+   "memory": 35.4,
+   "temperature": 54.3,
+   "received_per_second": 650000,
+   "sent_per_second": 460000
+  },
+  {
+   "time": 1766385600,
+   "cpu": 40.0,
+   "memory": 33.0,
+   "temperature": 57.8,
+   "received_per_second": 0,
+   "sent_per_second": 200000
+  },
+  {
+   "time": 1766385900,
+   "cpu": 16.0,
+   "memory": 33.6,
+   "temperature": 49.4,
+   "received_per_second": 1850000,
+   "sent_per_second": 540000
+  },
+  {
+   "time": 1766386200,
+   "cpu": 26.5,
+   "memory": 34.2,
+   "temperature": 52.9,
+   "received_per_second": 1200000,
+   "sent_per_second": 280000
+  },
+  {
+   "time": 1766386500,
+   "cpu": 37.0,
+   "memory": 34.8,
+   "temperature": 56.4,
+   "received_per_second": 550000,
+   "sent_per_second": 20000
+  },
+  {
+   "time": 1766386800,
+   "cpu": 13.0,
+   "memory": 35.4,
+   "temperature": 48.0,
+   "received_per_second": 2400000,
+   "sent_per_second": 360000
+  },
+  {
+   "time": 1766387100,
+   "cpu": 23.5,
+   "memory": 33.0,
+   "temperature": 51.5,
+   "received_per_second": 1750000,
+   "sent_per_second": 100000
+  },
+  {
+   "time": 1766387400,
+   "cpu": 34.0,
+   "memory": 33.6,
+   "temperature": 55.0,
+   "received_per_second": 1100000,
+   "sent_per_second": 440000
+  },
+  {
+   "time": 1766387700,
+   "cpu": 10.0,
+   "memory": 34.2,
+   "temperature": 58.5,
+   "received_per_second": 450000,
+   "sent_per_second": 180000
+  },
+  {
+   "time": 1766388000,
+   "cpu": 20.5,
+   "memory": 34.8,
+   "temperature": 50.1,
+   "received_per_second": 2300000,
+   "sent_per_second": 520000
+  },
+  {
+   "time": 1766388300,
+   "cpu": 31.0,
+   "memory": 35.4,
+   "temperature": 53.6,
+   "received_per_second": 1650000,
+   "sent_per_second": 260000
+  },
+  {
+   "time": 1766388600,
+   "cpu": 41.5,
+   "memory": 33.0,
+   "temperature": 57.1,
+   "received_per_second": 1000000,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766388900,
+   "cpu": 17.5,
+   "memory": 33.6,
+   "temperature": 48.7,
+   "received_per_second": 350000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766389200,
+   "cpu": 28.0,
+   "memory": 34.2,
+   "temperature": 52.2,
+   "received_per_second": 2200000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766389500,
+   "cpu": 38.5,
+   "memory": 34.8,
+   "temperature": 55.7,
+   "received_per_second": 1550000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766389800,
+   "cpu": 14.5,
+   "memory": 35.4,
+   "temperature": 59.2,
+   "received_per_second": 900000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766390100,
+   "cpu": 25.0,
+   "memory": 33.0,
+   "temperature": 50.8,
+   "received_per_second": 250000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766390400,
+   "cpu": 35.5,
+   "memory": 33.6,
+   "temperature": 54.3,
+   "received_per_second": 2100000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766390700,
+   "cpu": 11.5,
+   "memory": 34.2,
+   "temperature": 57.8,
+   "received_per_second": 1450000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766391000,
+   "cpu": 22.0,
+   "memory": 34.8,
+   "temperature": 49.4,
+   "received_per_second": 800000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766391300,
+   "cpu": 32.5,
+   "memory": 35.4,
+   "temperature": 52.9,
+   "received_per_second": 150000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766391600,
+   "cpu": 43.0,
+   "memory": 33.0,
+   "temperature": 56.4,
+   "received_per_second": 2000000,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766391900,
+   "cpu": 19.0,
+   "memory": 33.6,
+   "temperature": 48.0,
+   "received_per_second": 1350000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766392200,
+   "cpu": 29.5,
+   "memory": 34.2,
+   "temperature": 51.5,
+   "received_per_second": 700000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766392500,
+   "cpu": 40.0,
+   "memory": 34.8,
+   "temperature": 55.0,
+   "received_per_second": 50000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766392800,
+   "cpu": 16.0,
+   "memory": 35.4,
+   "temperature": 58.5,
+   "received_per_second": 1900000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766393100,
+   "cpu": 26.5,
+   "memory": 33.0,
+   "temperature": 50.1,
+   "received_per_second": 1250000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766393400,
+   "cpu": 37.0,
+   "memory": 33.6,
+   "temperature": 53.6,
+   "received_per_second": 600000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766393700,
+   "cpu": 13.0,
+   "memory": 34.2,
+   "temperature": 57.1,
+   "received_per_second": 2450000,
+   "sent_per_second": 380000
+  },
+  {
+   "time": 1766394000,
+   "cpu": 23.5,
+   "memory": 34.8,
+   "temperature": 48.7,
+   "received_per_second": 1800000,
+   "sent_per_second": 120000
+  },
+  {
+   "time": 1766394300,
+   "cpu": 34.0,
+   "memory": 35.4,
+   "temperature": 52.2,
+   "received_per_second": 1150000,
+   "sent_per_second": 460000
+  },
+  {
+   "time": 1766394600,
+   "cpu": 10.0,
+   "memory": 33.0,
+   "temperature": 55.7,
+   "received_per_second": 500000,
+   "sent_per_second": 200000
+  },
+  {
+   "time": 1766394900,
+   "cpu": 20.5,
+   "memory": 33.6,
+   "temperature": 59.2,
+   "received_per_second": 2350000,
+   "sent_per_second": 540000
+  },
+  {
+   "time": 1766395200,
+   "cpu": 31.0,
+   "memory": 34.2,
+   "temperature": 50.8,
+   "received_per_second": 1700000,
+   "sent_per_second": 280000
+  },
+  {
+   "time": 1766395500,
+   "cpu": 41.5,
+   "memory": 34.8,
+   "temperature": 54.3,
+   "received_per_second": 1050000,
+   "sent_per_second": 20000
+  },
+  {
+   "time": 1766395800,
+   "cpu": 17.5,
+   "memory": 35.4,
+   "temperature": 57.8,
+   "received_per_second": 400000,
+   "sent_per_second": 360000
+  },
+  {
+   "time": 1766396100,
+   "cpu": 28.0,
+   "memory": 33.0,
+   "temperature": 49.4,
+   "received_per_second": 2250000,
+   "sent_per_second": 100000
+  },
+  {
+   "time": 1766396400,
+   "cpu": 38.5,
+   "memory": 33.6,
+   "temperature": 52.9,
+   "received_per_second": 1600000,
+   "sent_per_second": 440000
+  },
+  {
+   "time": 1766396700,
+   "cpu": 14.5,
+   "memory": 34.2,
+   "temperature": 56.4,
+   "received_per_second": 950000,
+   "sent_per_second": 180000
+  },
+  {
+   "time": 1766397000,
+   "cpu": 25.0,
+   "memory": 34.8,
+   "temperature": 48.0,
+   "received_per_second": 300000,
+   "sent_per_second": 520000
+  },
+  {
+   "time": 1766397300,
+   "cpu": 35.5,
+   "memory": 35.4,
+   "temperature": 51.5,
+   "received_per_second": 2150000,
+   "sent_per_second": 260000
+  },
+  {
+   "time": 1766397600,
+   "cpu": 11.5,
+   "memory": 33.0,
+   "temperature": 55.0,
+   "received_per_second": 1500000,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766397900,
+   "cpu": 22.0,
+   "memory": 33.6,
+   "temperature": 58.5,
+   "received_per_second": 850000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766398200,
+   "cpu": 32.5,
+   "memory": 34.2,
+   "temperature": 50.1,
+   "received_per_second": 200000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766398500,
+   "cpu": 43.0,
+   "memory": 34.8,
+   "temperature": 53.6,
+   "received_per_second": 2050000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766398800,
+   "cpu": 19.0,
+   "memory": 35.4,
+   "temperature": 57.1,
+   "received_per_second": 1400000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766399100,
+   "cpu": 29.5,
+   "memory": 33.0,
+   "temperature": 48.7,
+   "received_per_second": 750000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766399400,
+   "cpu": 40.0,
+   "memory": 33.6,
+   "temperature": 52.2,
+   "received_per_second": 100000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766399700,
+   "cpu": 16.0,
+   "memory": 34.2,
+   "temperature": 55.7,
+   "received_per_second": 1950000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766400000,
+   "cpu": 26.5,
+   "memory": 34.8,
+   "temperature": 59.2,
+   "received_per_second": 1300000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766400300,
+   "cpu": 37.0,
+   "memory": 35.4,
+   "temperature": 50.8,
+   "received_per_second": 650000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766400600,
+   "cpu": 13.0,
+   "memory": 33.0,
+   "temperature": 54.3,
+   "received_per_second": 0,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766400900,
+   "cpu": 23.5,
+   "memory": 33.6,
+   "temperature": 57.8,
+   "received_per_second": 1850000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766401200,
+   "cpu": 34.0,
+   "memory": 34.2,
+   "temperature": 49.4,
+   "received_per_second": 1200000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766401500,
+   "cpu": 10.0,
+   "memory": 34.8,
+   "temperature": 52.9,
+   "received_per_second": 550000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766401800,
+   "cpu": 20.5,
+   "memory": 35.4,
+   "temperature": 56.4,
+   "received_per_second": 2400000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766402100,
+   "cpu": 31.0,
+   "memory": 33.0,
+   "temperature": 48.0,
+   "received_per_second": 1750000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766402400,
+   "cpu": 41.5,
+   "memory": 33.6,
+   "temperature": 51.5,
+   "received_per_second": 1100000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766402700,
+   "cpu": 17.5,
+   "memory": 34.2,
+   "temperature": 55.0,
+   "received_per_second": 450000,
+   "sent_per_second": 380000
+  },
+  {
+   "time": 1766403000,
+   "cpu": 28.0,
+   "memory": 34.8,
+   "temperature": 58.5,
+   "received_per_second": 2300000,
+   "sent_per_second": 120000
+  },
+  {
+   "time": 1766403300,
+   "cpu": 38.5,
+   "memory": 35.4,
+   "temperature": 50.1,
+   "received_per_second": 1650000,
+   "sent_per_second": 460000
+  },
+  {
+   "time": 1766403600,
+   "cpu": 14.5,
+   "memory": 33.0,
+   "temperature": 53.6,
+   "received_per_second": 1000000,
+   "sent_per_second": 200000
+  },
+  {
+   "time": 1766403900,
+   "cpu": 25.0,
+   "memory": 33.6,
+   "temperature": 57.1,
+   "received_per_second": 350000,
+   "sent_per_second": 540000
+  },
+  {
+   "time": 1766404200,
+   "cpu": 35.5,
+   "memory": 34.2,
+   "temperature": 48.7,
+   "received_per_second": 2200000,
+   "sent_per_second": 280000
+  },
+  {
+   "time": 1766404500,
+   "cpu": 11.5,
+   "memory": 34.8,
+   "temperature": 52.2,
+   "received_per_second": 1550000,
+   "sent_per_second": 20000
+  },
+  {
+   "time": 1766404800,
+   "cpu": 22.0,
+   "memory": 35.4,
+   "temperature": 55.7,
+   "received_per_second": 900000,
+   "sent_per_second": 360000
+  },
+  {
+   "time": 1766405100,
+   "cpu": 32.5,
+   "memory": 33.0,
+   "temperature": 59.2,
+   "received_per_second": 250000,
+   "sent_per_second": 100000
+  },
+  {
+   "time": 1766405400,
+   "cpu": 43.0,
+   "memory": 33.6,
+   "temperature": 50.8,
+   "received_per_second": 2100000,
+   "sent_per_second": 440000
+  },
+  {
+   "time": 1766405700,
+   "cpu": 19.0,
+   "memory": 34.2,
+   "temperature": 54.3,
+   "received_per_second": 1450000,
+   "sent_per_second": 180000
+  },
+  {
+   "time": 1766406000,
+   "cpu": 29.5,
+   "memory": 34.8,
+   "temperature": 57.8,
+   "received_per_second": 800000,
+   "sent_per_second": 520000
+  },
+  {
+   "time": 1766406300,
+   "cpu": 40.0,
+   "memory": 35.4,
+   "temperature": 49.4,
+   "received_per_second": 150000,
+   "sent_per_second": 260000
+  },
+  {
+   "time": 1766406600,
+   "cpu": 16.0,
+   "memory": 33.0,
+   "temperature": 52.9,
+   "received_per_second": 2000000,
+   "sent_per_second": 0
+  },
+  {
+   "time": 1766406900,
+   "cpu": 26.5,
+   "memory": 33.6,
+   "temperature": 56.4,
+   "received_per_second": 1350000,
+   "sent_per_second": 340000
+  },
+  {
+   "time": 1766407200,
+   "cpu": 37.0,
+   "memory": 34.2,
+   "temperature": 48.0,
+   "received_per_second": 700000,
+   "sent_per_second": 80000
+  },
+  {
+   "time": 1766407500,
+   "cpu": 13.0,
+   "memory": 34.8,
+   "temperature": 51.5,
+   "received_per_second": 50000,
+   "sent_per_second": 420000
+  },
+  {
+   "time": 1766407800,
+   "cpu": 23.5,
+   "memory": 35.4,
+   "temperature": 55.0,
+   "received_per_second": 1900000,
+   "sent_per_second": 160000
+  },
+  {
+   "time": 1766408100,
+   "cpu": 34.0,
+   "memory": 33.0,
+   "temperature": 58.5,
+   "received_per_second": 1250000,
+   "sent_per_second": 500000
+  },
+  {
+   "time": 1766408400,
+   "cpu": 10.0,
+   "memory": 33.6,
+   "temperature": 50.1,
+   "received_per_second": 600000,
+   "sent_per_second": 240000
+  },
+  {
+   "time": 1766408700,
+   "cpu": 20.5,
+   "memory": 34.2,
+   "temperature": 53.6,
+   "received_per_second": 2450000,
+   "sent_per_second": 580000
+  },
+  {
+   "time": 1766409000,
+   "cpu": 31.0,
+   "memory": 34.8,
+   "temperature": 57.1,
+   "received_per_second": 1800000,
+   "sent_per_second": 320000
+  },
+  {
+   "time": 1766409300,
+   "cpu": 41.5,
+   "memory": 35.4,
+   "temperature": 48.7,
+   "received_per_second": 1150000,
+   "sent_per_second": 60000
+  },
+  {
+   "time": 1766409600,
+   "cpu": 17.5,
+   "memory": 33.0,
+   "temperature": 52.2,
+   "received_per_second": 500000,
+   "sent_per_second": 400000
+  },
+  {
+   "time": 1766409900,
+   "cpu": 28.0,
+   "memory": 33.6,
+   "temperature": 55.7,
+   "received_per_second": 2350000,
+   "sent_per_second": 140000
+  },
+  {
+   "time": 1766410200,
+   "cpu": 38.5,
+   "memory": 34.2,
+   "temperature": 59.2,
+   "received_per_second": 1700000,
+   "sent_per_second": 480000
+  },
+  {
+   "time": 1766410500,
+   "cpu": 14.5,
+   "memory": 34.8,
+   "temperature": 50.8,
+   "received_per_second": 1050000,
+   "sent_per_second": 220000
+  },
+  {
+   "time": 1766410800,
+   "cpu": 25.0,
+   "memory": 35.4,
+   "temperature": 54.3,
+   "received_per_second": 400000,
+   "sent_per_second": 560000
+  },
+  {
+   "time": 1766411100,
+   "cpu": 35.5,
+   "memory": 33.0,
+   "temperature": 57.8,
+   "received_per_second": 2250000,
+   "sent_per_second": 300000
+  },
+  {
+   "time": 1766411400,
+   "cpu": 11.5,
+   "memory": 33.6,
+   "temperature": 49.4,
+   "received_per_second": 1600000,
+   "sent_per_second": 40000
+  },
+  {
+   "time": 1766411700,
+   "cpu": 22.0,
+   "memory": 34.2,
+   "temperature": 52.9,
+   "received_per_second": 950000,
+   "sent_per_second": 380000
+  }
+ ]
+}

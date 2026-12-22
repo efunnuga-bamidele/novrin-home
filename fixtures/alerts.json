@@ -1,0 +1,37 @@
+{
+  "alerts": [
+    {
+      "id": 18,
+      "part": "disk",
+      "source": "/var/mnt/media",
+      "level": "warning",
+      "title": "Media is almost full",
+      "message": "88 % is used. 480 GB is free.",
+      "started": 1766404800,
+      "ended": null,
+      "seen": false
+    },
+    {
+      "id": 17,
+      "part": "service",
+      "source": "immich",
+      "level": "critical",
+      "title": "Immich stopped",
+      "message": "It should be running, and it is not.",
+      "started": 1766212000,
+      "ended": 1766213000,
+      "seen": true
+    },
+    {
+      "id": 16,
+      "part": "backup",
+      "source": "novrin-server",
+      "level": "warning",
+      "title": "No good backup for 2 days",
+      "message": "The last good one was on 12 December.",
+      "started": 1765712000,
+      "ended": 1765762000,
+      "seen": true
+    }
+  ]
+}

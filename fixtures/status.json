@@ -1,0 +1,145 @@
+{
+  "api": 1,
+  "time": 1766412000,
+  "server_name": "novrin-server",
+  "version": "0.1.0",
+  "os": "Novrin 45 (Linux 6.18)",
+  "level": "warning",
+  "uptime_seconds": 1052400,
+  "booted": 1765359600,
+  "cpu": {
+    "percent": 12.5,
+    "cores": 16,
+    "load": [
+      1.2,
+      0.9,
+      0.7
+    ],
+    "model": "AMD Ryzen 7 7700",
+    "level": "ok"
+  },
+  "memory": {
+    "total": 32000000000,
+    "used": 11000000000,
+    "percent": 34.4,
+    "swap_total": 8000000000,
+    "swap_used": 0,
+    "level": "ok"
+  },
+  "network": {
+    "received_per_second": 1250000,
+    "sent_per_second": 310000,
+    "interface": "enp5s0"
+  },
+  "disks": [
+    {
+      "id": "/",
+      "name": "System",
+      "path": "/",
+      "filesystem": "btrfs",
+      "total": 1000000000000,
+      "used": 420000000000,
+      "free": 580000000000,
+      "percent": 42.0,
+      "level": "ok"
+    },
+    {
+      "id": "/var/mnt/media",
+      "name": "Media",
+      "path": "/var/mnt/media",
+      "filesystem": "ext4",
+      "total": 4000000000000,
+      "used": 3520000000000,
+      "free": 480000000000,
+      "percent": 88.0,
+      "level": "warning"
+    }
+  ],
+  "temperatures": [
+    {
+      "id": "k10temp/Tctl",
+      "name": "Processor",
+      "celsius": 54.5,
+      "high": 80.0,
+      "critical": 95.0,
+      "level": "ok"
+    },
+    {
+      "id": "nvme0/Composite",
+      "name": "System disk",
+      "celsius": 41.0,
+      "high": null,
+      "critical": 84.8,
+      "level": "ok"
+    }
+  ],
+  "vpn": {
+    "available": true,
+    "enabled": true,
+    "level": "ok",
+    "devices": [
+      {
+        "name": "Phone",
+        "last_seen": 1766411960,
+        "online": true
+      },
+      {
+        "name": "Tablet",
+        "last_seen": 1766325600,
+        "online": false
+      },
+      {
+        "name": "Laptop",
+        "last_seen": null,
+        "online": false
+      }
+    ]
+  },
+  "backups": [
+    {
+      "id": "novrin-server",
+      "name": "Novrin Server backup",
+      "targets": [
+        "usb"
+      ],
+      "last_ok": 1766382000,
+      "max_age": 172800,
+      "level": "ok"
+    }
+  ],
+  "services": [
+    {
+      "id": "immich",
+      "name": "Immich",
+      "kind": "app",
+      "running": true,
+      "detail": null,
+      "level": "ok"
+    },
+    {
+      "id": "site",
+      "name": "Family website",
+      "kind": "website",
+      "running": true,
+      "detail": "Answered in 84 ms",
+      "level": "ok"
+    },
+    {
+      "id": "jellyfin",
+      "name": "Jellyfin",
+      "kind": "app",
+      "running": null,
+      "detail": "Not known",
+      "level": "unknown"
+    }
+  ],
+  "updates": {
+    "next_run": "Wed 2026-12-23 04:00:00 CET",
+    "level": "ok"
+  },
+  "alerts": {
+    "open": 1,
+    "unseen": 1,
+    "latest_id": 18
+  }
+}
