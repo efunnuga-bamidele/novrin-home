@@ -121,21 +121,28 @@ class HomeModel(
 
     // Pairing
 
-    /** The id of the server. */
-    suspend fun pair(link: PairLink, name: String = phoneName): String = pair(link.address, link.fingerprint, link.code, name)
+    /** The id of the server. Both go on when the caller is cancelled: the code works only once, and the token comes only with it. */
+    suspend fun pair(link: PairLink, name: String = phoneName): String = pair(link.address, link.fingerprint, link.code, name) {
+        _state.update { if (it.asked?.link === link) it.copy(asked = null) else it }
+    }
 
     /** What people type: an address and a code. */
     suspend fun pair(address: String, code: String, name: String = phoneName): String =
         pair(ServerAddress.typed(address) ?: throw Problem.BadAddress, null, PairingCode.normalise(code) ?: throw Problem.BadCode, name)
 
-    private suspend fun pair(address: ServerAddress, expected: String?, code: String, name: String): String = away {
+    private suspend fun pair(address: ServerAddress, expected: String?, code: String, name: String, done: () -> Unit = {}): String = scope.async {
+        // A problem is for the caller, not for the scope
+        try { Result.success(pairNow(address, expected, code, name).also { done() }) } catch (p: Problem) { Result.failure(p) }
+    }.await().getOrThrow()
+
+    private suspend fun pairNow(address: ServerAddress, expected: String?, code: String, name: String): String {
         // Before anything is asked: the code works only once
         if (!store.maySave) throw Problem.NotSaved
         val fingerprint = expected ?: dial.fingerprint(address)
         val wire = dial.to(address, fingerprint)
         Client(wire).hello()
         val answer = Client(wire).pair(code, fingerprint, name)
-        synchronized(disk) { keep(address, fingerprint, answer.serverName, answer.token, wire) }
+        return synchronized(disk) { keep(address, fingerprint, answer.serverName, answer.token, wire) }
     }
 
     /** The same certificate again keeps its place, its numbers and which alerts were told. */
@@ -172,9 +179,10 @@ class HomeModel(
             val client = try { client(k) } catch (_: Problem) { null }
             k.close()
             keepers = keepers - id
+            val name = state.value.server(id)?.name ?: k.saved.name
             val gone = store.forget(id)
             _state.update { s ->
-                s.copy(servers = s.servers.filter { it.id != id }, toShow = s.toShow.takeIf { it != id }, trouble = if (gone) s.trouble else Problem.NotSaved.text)
+                s.copy(servers = s.servers.filter { it.id != id }, toShow = s.toShow.takeIf { it != id }, trouble = if (gone) s.trouble else "$name was forgotten, but this could not be saved on this phone, so it may reappear. If it does, forget it again.")
             }
             teller.clear(id)
             setChecks()
@@ -198,9 +206,11 @@ class HomeModel(
         change(id) { copy(devices = devices) }
     }
 
+    /** Throws only when it was not removed. One that the server does not know any more is as good as removed. */
     suspend fun removeDevice(id: String, device: String) = away {
-        client(keepers[id] ?: return@away).removeDevice(device)
-        loadDevices(id)
+        try { client(keepers[id] ?: return@away).removeDevice(device) } catch (_: Problem.NotFound) {}
+        change(id) { copy(devices = devices?.filter { it.id != device }) }
+        scope.launch { try { loadDevices(id) } catch (_: Problem) {} }
     }
 
     /** All alerts that are shown now, on this phone only. */
@@ -269,8 +279,9 @@ class HomeModel(
                 store.remember(k.id, k.last)
                 change(k.id) { copy(name = status.serverName ?: name, reach = if (now() - since > STUCK_MILLIS) Reach.NotMeasuredSince(status.time) else Reach.Current, status = status, reached = k.last.reached) }
             }
+            // Each time, also when the latest id is the same: an alert can open again under its old id
             val alerts = try { client(k).alerts() } catch (_: Problem) { null }
-            if (alerts != null) take(k, alerts)
+            if (alerts != null) take(k, alerts) else ifKept(k) { change(k.id) { copy(alertsFailed = true) } }
         } catch (p: Problem) {
             val reach = when (p) {
                 Problem.TokenRefused -> Reach.PairAgain
@@ -298,11 +309,11 @@ class HomeModel(
     }
 
     private fun take(k: Keeper, list: List<HomeAlert>): Unit = ifKept(k) {
-        change(k.id) { copy(alerts = AlertRules.sorted(list)) }
+        change(k.id) { copy(alerts = AlertRules.sorted(list), alertsFailed = false) }
         if (k.last.stopTold) { worksAgain(k); store.remember(k.id, k.last) }
-        val news = AlertRules.news(k.last.highestAlert, list)
-        if (news.highest == k.last.highestAlert) return
-        val next = k.last.copy(highestAlert = news.highest)
+        val news = AlertRules.news(k.last.highestAlert, list, k.last.passedOver)
+        val next = k.last.copy(highestAlert = news.highest, passedOver = news.passedOver)
+        if (next == k.last) return
         // What is not saved would be told again after a restart, so it waits for the next time
         if (!store.remember(k.id, next)) return
         k.last = next

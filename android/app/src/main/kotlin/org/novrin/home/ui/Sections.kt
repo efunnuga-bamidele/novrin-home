@@ -190,7 +190,8 @@ private fun Alerts(server: Server, actions: HomeActions) {
         problem = try { actions.markSeen(server.id); null } catch (p: Problem) { p.text }
     }
     problem?.let { Pane { Note("The alerts could not be marked as seen. $it") } }
-    if (all == null) Pane { Note("The alerts were not read yet.") }
+    if (server.alertsFailed) Pane { Trouble("The alerts could not be read." + if (all != null) " Below are those from before." else "") }
+    if (all == null) { if (!server.alertsFailed) Pane { Note("The alerts were not read yet.") } }
     else Rows(all, "There were no alerts.") { a ->
         Line(
             a.title + if (a.seen == false || a.id in new) " (new)" else "",

@@ -53,8 +53,30 @@ class RulesTest {
         assertEquals(emptyList<HomeAlert>(), AlertRules.news(news.highest, listOf(alert(20))).toTell)
     }
 
+    @Test fun `one that was over when it was first seen is told once when it opens again`() {
+        val over = AlertRules.news(17, listOf(alert(18, open = false)))
+        assertEquals(AlertRules.Outcome(18, emptyList(), setOf(18)), over)
+        assertEquals(over, AlertRules.news(18, listOf(alert(18, open = false)), over.passedOver), "remembered while it stays over")
+        val again = AlertRules.news(18, listOf(alert(18)), over.passedOver)
+        assertEquals(AlertRules.Outcome(18, listOf(alert(18))), again)
+        assertEquals(emptyList<HomeAlert>(), AlertRules.news(18, listOf(alert(18)), again.passedOver).toTell)
+        assertEquals(emptySet<Long>(), AlertRules.news(18, listOf(alert(19)), over.passedOver).passedOver, "gone from the list")
+    }
+
+    @Test fun `one that was told, or was open at pairing, is not told when it opens again`() {
+        for (known in listOf(17L, null)) {
+            val first = AlertRules.news(known, listOf(alert(18)))
+            val over = AlertRules.news(first.highest, listOf(alert(18, open = false)), first.passedOver)
+            assertEquals(AlertRules.Outcome(18, emptyList()), over)
+            assertEquals(emptyList<HomeAlert>(), AlertRules.news(over.highest, listOf(alert(18)), over.passedOver).toTell)
+        }
+    }
+
+    @Test fun `what is not there is a problem of its own`() =
+        assertEquals(Problem.NotFound, Client.refusal(404, """{"error":{"code":"not_found","message":"There is no such device."}}"""))
+
     @Test fun `of ids that start again lower only those not seen are told`() {
-        assertEquals(AlertRules.Outcome(3, listOf(alert(2))), AlertRules.news(20, listOf(alert(3, open = false), alert(2), alert(1).copy(seen = true))))
+        assertEquals(AlertRules.Outcome(3, listOf(alert(2)), setOf(3)), AlertRules.news(20, listOf(alert(3, open = false), alert(2), alert(1).copy(seen = true))))
         assertEquals(listOf(1L), AlertRules.news(AlertRules.news(20, emptyList()).highest, listOf(alert(1))).toTell.map { it.id })
     }
 

@@ -37,11 +37,15 @@ data class Server(
     val alerts: List<HomeAlert>? = null,
     val history: History? = null,
     val devices: List<PairedApp>? = null,
+    /** The server answered, but not about its alerts: [alerts] are older than [status], so the counts of that are used. */
+    val alertsFailed: Boolean = false,
 ) {
     val numbersAreOld get() = reach != Reach.Current
     /** Its alerts and graphs can be asked for, also when it no longer measures. */
     val answers get() = reach == Reach.Current || reach is Reach.NotMeasuredSince
-    val unseen: Long get() = alerts?.count { it.seen == false }?.toLong() ?: status?.alerts?.unseen ?: 0
+    /** The alerts to count; null when only [status] can say how many there are. */
+    val countable get() = alerts.takeUnless { alertsFailed }
+    val unseen: Long get() = countable?.count { it.seen == false }?.toLong() ?: status?.alerts?.unseen ?: 0
 
     fun sentence(now: Long): String = when (reach) {
         Reach.Loading -> "Asking the server"

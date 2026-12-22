@@ -7,6 +7,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlinx.coroutines.delay
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -37,7 +38,8 @@ class PairingScreensTest {
         return "a"
     }
     private val actions = HomeActions(
-        pairLink = { paired("link ${it.address.label}") },
+        // Like the model: the question is taken back first, and the caller hears of it later
+        pairLink = { link -> paired("link ${link.address.label}").also { state = state.copy(asked = null); delay(100) } },
         pair = { address, code -> paired("$address with $code") },
         ask = { done += "ask $it" },
         askedIsDone = { state = state.copy(asked = null) },
@@ -60,7 +62,10 @@ class PairingScreensTest {
         rule.waitForIdle()
         assertEquals(listOf("link 192.168.1.20"), done)
         assertNull(state.asked)
+        rule.mainClock.advanceTimeBy(200)
+        rule.waitForIdle()
         assertTrue("the paired server is shown, not the first", sees("novrin-server"))
+        assertFalse(sees("Pair with"))
     }
 
     @Test fun `a link that is not wanted pairs nothing`(): Unit {

@@ -53,6 +53,7 @@ class Client(private val wire: Wire, private val token: String? = null) {
                 "wrong_code" -> Problem.WrongCode
                 "code_expired" -> Problem.CodeExpired
                 "too_many_tries" -> Problem.TooManyTries
+                "not_found" -> Problem.NotFound
                 "not_home_network" -> Problem.NotHomeNetwork
                 else -> Problem.ServerTrouble(error.text("message")?.take(200))
             }

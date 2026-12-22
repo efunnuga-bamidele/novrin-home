@@ -67,10 +67,10 @@ fun othersWords(all: List<Server>, chosen: Server): String? {
 
 /** Alerts in a few words. [Server.unseen] cannot be used for this: it is 0 when nothing is known. */
 val Server.alertWords: String get() {
-    val list = alerts
+    val list = countable
     val open = if (list != null) list.count { it.isOpen }.toLong() else status?.alerts?.open
     val new = if (list != null) list.count { it.seen == false }.toLong().takeIf { n -> n > 0 || list.none { it.seen == null } } else status?.alerts?.unseen
-    if (list == null && open == null && new == null) return "Not read yet"
+    if (list == null && open == null && new == null) return if (alertsFailed) "Could not be read" else "Not read yet"
     if (list?.isEmpty() == true) return "There were no alerts"
     return when (open) { null -> "Open ones: not known"; 0L -> "None open"; else -> "$open open" } +
         when (new) { null -> ", new ones: not known"; 0L -> ", none new"; else -> ", $new new" }

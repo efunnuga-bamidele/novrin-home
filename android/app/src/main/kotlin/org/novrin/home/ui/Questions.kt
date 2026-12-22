@@ -85,9 +85,12 @@ fun ForgetQuestion(name: String, close: () -> Unit, forget: suspend () -> Unit) 
     "Forget", "Telling the server", close, forget,
 )
 
-/** A link wants this phone to pair. Any web page can open one, so nothing is asked of any server before a yes. */
+/**
+ * A link wants this phone to pair. Any web page can open one, so nothing is asked of any server before a yes.
+ * The model takes the question back when the server is paired; [pairing] is true until that server is shown.
+ */
 @Composable
-fun LinkQuestion(asked: Asked, actions: HomeActions, go: (Nav) -> Unit) = key(asked) {
+fun LinkQuestion(asked: Asked, actions: HomeActions, pairing: (Boolean) -> Unit, go: (Nav) -> Unit) = key(asked) {
     val link = asked.link
     if (link == null) QuestionWindow("This link cannot be used", Problem.BadLink.text + " Copy the whole link from the server, or type the address and the code.", actions.askedIsDone) {
         Chip("Close", actions.askedIsDone)
@@ -95,8 +98,7 @@ fun LinkQuestion(asked: Asked, actions: HomeActions, go: (Nav) -> Unit) = key(as
         "Pair with the server at ${link.address.label}?", "A link or a QR code asked for this. Go on only if you made it on your own server just now.",
         "Pair", "Asking the server", actions.askedIsDone,
     ) {
-        val id = actions.pairLink(link)
-        actions.askedIsDone()
-        go(Nav(id))
+        pairing(true)
+        try { go(Nav(actions.pairLink(link))) } finally { pairing(false) }
     }
 }

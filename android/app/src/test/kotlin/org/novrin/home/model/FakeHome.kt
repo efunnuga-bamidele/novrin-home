@@ -25,6 +25,12 @@ class FakeServer(var name: String, letter: Char, val code: String = "7K3QMX9T2B"
     var hangs = false
     var knowsTheCode = true
     var alerts = listOf<Long>()
+    /** Those of [alerts] that are over. */
+    var over = setOf<Long>()
+    /** Thrown instead of an answer to one path. */
+    val troubles = mutableMapOf<String, Problem>()
+    /** Awaited after a path has done its work and before it is answered. */
+    var afterwards: suspend (String) -> Unit = {}
     val tokens = mutableListOf<String>()
     val asked = mutableListOf<String>()
     private var made = 0
@@ -32,10 +38,11 @@ class FakeServer(var name: String, letter: Char, val code: String = "7K3QMX9T2B"
     fun link(host: String) = "novrinhome://pair?h=$host&p=8686&f=$fingerprint&c=$code"
     fun count(path: String) = asked.count { it == path }
 
-    suspend fun answer(path: String, token: String?, body: JsonObject?): String {
+    suspend fun answer(path: String, token: String?, body: JsonObject?) = work(path, token, body).also { afterwards(path) }
+    private suspend fun work(path: String, token: String?, body: JsonObject?): String {
         asked += path
         if (hangs) awaitCancellation()
-        trouble?.let { throw it }
+        (trouble ?: troubles[path])?.let { throw it }
         if (path == "hello") return """{"app":"novrin-home","api":1}"""
         if (path == "pair") {
             val new = "$name-token-${++made}".also { tokens += it }
@@ -44,12 +51,12 @@ class FakeServer(var name: String, letter: Char, val code: String = "7K3QMX9T2B"
         }
         if (token !in tokens) throw Problem.TokenRefused
         return when (path.substringBefore('?')) {
-            "status" -> """{"time":$time,"server_name":"$name","level":"ok"}"""
-            "alerts" -> alerts.joinToString(",", """{"alerts":[""", "]}") { """{"id":$it,"title":"Alert $it","started":1,"ended":null,"seen":${it <= seen}}""" }
+            "status" -> """{"time":$time,"server_name":"$name","level":"ok","alerts":{"open":${(alerts - over).size},"unseen":${alerts.count { it > seen }},"latest_id":${alerts.maxOrNull() ?: 0}}}"""
+            "alerts" -> alerts.joinToString(",", """{"alerts":[""", "]}") { """{"id":$it,"title":"Alert $it","started":1,"ended":${if (it in over) 2 else null},"seen":${it <= seen}}""" }
             "alerts/seen" -> { seen = body!!.whole("up_to")!!; "{}" }
             "history" -> """{"step_seconds":300,"points":[{"time":1,"cpu":2}]}"""
             "devices" -> devices.joinToString(",", """{"devices":[""", "]}") { """{"id":"$it"}""" }
-            "devices/remove" -> { devices -= body!!.text("id")!!; "{}" }
+            "devices/remove" -> body!!.text("id")!!.let { if (it !in devices) throw Problem.NotFound; devices -= it; "{}" }
             "logout" -> { tokens -= token!!; "{}" }
             else -> throw Problem.BadAnswer
         }

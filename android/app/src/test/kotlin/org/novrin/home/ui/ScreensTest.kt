@@ -6,7 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Density
+import android.content.res.Configuration
+import android.view.View
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +50,33 @@ class ScreensTest {
         rule.waitForIdle()
     }
     private fun sees(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    @Test fun `other letters and another density are drawn without building the screen again`(): Unit {
+        lateinit var view: View
+        lateinit var density: Density
+        rule.setContent { view = LocalView.current; density = LocalDensity.current }
+        rule.waitForIdle()
+        val before = density.density
+        // What Android does with an activity that says it handles these itself
+        val new = Configuration(view.resources.configuration).apply { fontScale = 2f; densityDpi = densityDpi * 3 / 2 }
+        @Suppress("DEPRECATION")
+        rule.runOnIdle { view.resources.updateConfiguration(new, null); view.rootView.dispatchConfigurationChanged(new) }
+        rule.waitForIdle()
+        assertEquals(2f, density.fontScale)
+        assertEquals(before * 1.5f, density.density)
+    }
+
+    @Test fun `alerts that could not be read are said, with those from before`(): Unit {
+        val failed = Samples.good.copy(alertsFailed = true)
+        assertEquals("1 open, 1 new", failed.copy(alerts = emptyList()).alertWords)
+        assertEquals("Could not be read", Samples.blank.copy(alertsFailed = true).alertWords)
+        show(HomeState(listOf(failed)), Nav("a", listOf(Page.Alerts)))
+        assertTrue(sees("The alerts could not be read. Below are those from before."))
+        state = HomeState(listOf(failed.copy(alerts = null)))
+        rule.waitForIdle()
+        assertTrue(sees("The alerts could not be read."))
+        assertFalse(sees("not read yet"))
+    }
 
     // Where people are
 

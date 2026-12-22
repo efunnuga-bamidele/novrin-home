@@ -3,14 +3,21 @@ package org.novrin.home.core
 data class AlertNotice(val id: String, val server: String, val serverName: String, val title: String, val body: String)
 
 object AlertRules {
-    /** [highest] has to be saved before [toTell] is told: a crash in between loses a notification, but never repeats one. */
-    data class Outcome(val highest: Long, val toTell: List<HomeAlert>)
+    /** [highest] and [passedOver] have to be saved before [toTell] is told: a crash in between loses a notification, but never repeats one. */
+    data class Outcome(val highest: Long, val toTell: List<HomeAlert>, val passedOver: Set<Long> = emptySet())
 
-    /** [known] is the highest alert seen so far, null right after pairing: what was there before is not news. */
-    fun news(known: Long?, list: List<HomeAlert>): Outcome {
+    /**
+     * [known] is the highest alert seen so far, null right after pairing: what is open then is not news.
+     * [passedOver] are those that were already over when they were first seen. The server opens an alert again under the
+     * same id when it comes back soon, and then such a one is told after all. One that was told, or was open when this
+     * phone was paired, is not told again when it comes back: the server keeps the id so that a value that goes up and
+     * down around its limit is told once, and gives a new id when it gets worse than before.
+     */
+    fun news(known: Long?, list: List<HomeAlert>, passedOver: Set<Long> = emptySet()): Outcome {
         val top = list.maxOfOrNull { it.id } ?: 0
         // Lower than before: the server's list began anew or was put back, so only "seen" says which of these are news
-        return Outcome(top, if (known == null) emptyList() else list.filter { it.isOpen && if (top < known) it.seen == false else it.id > known }.sortedByDescending { it.id })
+        val (open, over) = list.filter { if (known == null) true else if (top < known) it.seen == false else it.id > known || it.id in passedOver }.partition { it.isOpen }
+        return Outcome(top, if (known == null) emptyList() else open.sortedByDescending { it.id }, over.map { it.id }.toSet())
     }
 
     /** One for each, or one for all when there are more than three. */

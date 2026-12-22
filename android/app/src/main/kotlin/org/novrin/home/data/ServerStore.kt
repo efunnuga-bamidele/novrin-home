@@ -13,6 +13,7 @@ import org.novrin.home.core.flag
 import org.novrin.home.core.parseObject
 import org.novrin.home.core.text
 import org.novrin.home.core.whole
+import org.novrin.home.core.wholes
 
 /** A server this phone is paired with. Its token is not here but in a [SealedFile] of its own. */
 data class SavedServer(val id: String, val name: String, val address: ServerAddress, val fingerprint: String)
@@ -23,6 +24,8 @@ data class Remembered(
     val reached: Long? = null,
     /** Alerts up to this one were told, or were there before pairing. */
     val highestAlert: Long? = null,
+    /** Those of them that were already over, so that they were not told: see [org.novrin.home.core.AlertRules.news]. */
+    val passedOver: Set<Long> = emptySet(),
     /** It was told that the alerts of this server have stopped, and nothing worked since. */
     val stopTold: Boolean = false,
 )
@@ -82,14 +85,16 @@ class ServerStore(private val folder: File, private val keys: (alias: String) ->
     /** Adds a server, or replaces the one with the same id in its place. When it throws, everything is as before. */
     fun keep(server: SavedServer, token: String) {
         val file = sealed(server.id)
-        val before = file.open()
+        // One that the Keystore cannot open now may open later, so it is put back as it was
+        val wasMissing = file.read() == SealedFile.Opened.Missing
+        val before = if (wasMissing) null else try { tokenFile(server.id).readBytes() } catch (_: IOException) { null }
         if (!file.seal(token.toByteArray())) {
-            if (before == null) file.remove()
+            if (wasMissing) file.remove()
             throw Problem.Keystore
         }
         val known = servers.any { it.id == server.id }
         if (save(if (known) servers.map { if (it.id == server.id) server else it } else servers + server)) return
-        if (before == null) file.remove() else file.seal(before)
+        if (wasMissing) file.remove() else if (before != null) try { writeAtomically(tokenFile(server.id), before) } catch (_: IOException) {}
         throw Problem.NotSaved
     }
 
@@ -100,22 +105,26 @@ class ServerStore(private val folder: File, private val keys: (alias: String) ->
         SealedFile.Opened.Unreadable -> throw Problem.Keystore
     }
 
-    /** The token goes first, whatever happens to the rest. False when something stayed. */
+    /**
+     * The token goes first, whatever happens to the rest. False when something stayed: the server is then still in the
+     * file and is back after a restart, unless the list was saved in between, which leaves it out.
+     */
     fun forget(id: String): Boolean {
         sealed(id).remove()
         lastFile(id).delete()
-        return save(servers.filter { it.id != id }) && !tokenFile(id).exists()
+        servers = servers.filter { it.id != id }
+        return save(servers) && !tokenFile(id).exists()
     }
 
     fun last(id: String): Remembered = try {
         val o = parseObject(lastFile(id).readText())
         val status = o.text("status")?.let { try { Status.parse(it) } catch (_: Problem) { null } }
-        Remembered(status, o.whole("reached"), o.whole("highest_alert"), o.flag("stop_told") == true)
+        Remembered(status, o.whole("reached"), o.whole("highest_alert"), o.wholes("passed_over"), o.flag("stop_told") == true)
     } catch (_: IOException) { Remembered() } catch (_: Problem) { Remembered() }
 
     fun remember(id: String, last: Remembered) = write(lastFile(id), JsonObject(mapOf(
         "status" to JsonPrimitive(last.status?.json), "reached" to JsonPrimitive(last.reached), "highest_alert" to JsonPrimitive(last.highestAlert),
-        "stop_told" to JsonPrimitive(last.stopTold),
+        "passed_over" to JsonArray(last.passedOver.map { JsonPrimitive(it) }), "stop_told" to JsonPrimitive(last.stopTold),
     )))
 
     /** What a crash in the middle of pairing or forgetting left behind. */

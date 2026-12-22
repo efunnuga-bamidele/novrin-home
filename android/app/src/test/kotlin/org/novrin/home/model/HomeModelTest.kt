@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.novrin.home.core.PairLink
 import org.novrin.home.core.Problem
+import org.novrin.home.data.Remembered
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeModelTest {
@@ -152,6 +154,32 @@ class HomeModelTest {
         assertNull(model.state.value.asked!!.link)
     }
 
+    @Test fun `a pairing goes on when the screen that asked is gone`(): Unit = run {
+        // The server has accepted and used the code; its answer comes only after the screen is gone
+        home.afterwards = { if (it == "pair") delay(5000) }
+        model.ask(home.link("10.0.0.1"))
+        val screen = testJob { model.pair(model.state.value.asked!!.link!!) }
+        wait(1)
+        assertEquals(1, home.tokens.size)
+        screen.cancel()
+        wait(10)
+        assertEquals(listOf("Home"), model.state.value.servers.map { it.name })
+        assertNull(model.state.value.asked, "the link is not asked about again")
+        restart()
+        model.refresh(model.state.value.servers.single().id)
+        assertEquals(Reach.Current, model.state.value.servers.single().reach)
+    }
+
+    @Test fun `a pairing that fails leaves the question and stops nothing else`(): Unit = run {
+        model.ask(home.link("10.0.0.1"))
+        home.knowsTheCode = false
+        assertEquals(Problem.NotProven, problem { model.pair(model.state.value.asked!!.link!!) })
+        assertNotNull(model.state.value.asked)
+        pair(shed, "10.0.0.2")
+        visible()
+        assertEquals(Reach.Current, model.state.value.servers.single().reach)
+    }
+
     // How a server is doing
 
     @Test fun `asks every ten seconds, and only while visible`(): Unit = run {
@@ -269,6 +297,45 @@ class HomeModelTest {
         assertEquals(Problem.NotReached, problem { model.loadHistory(id) })
     }
 
+    @Test fun `a removed app is gone at once, although the list cannot be read after it`(): Unit = run {
+        val id = pair(home, "10.0.0.1")
+        model.loadDevices(id)
+        home.troubles["devices"] = Problem.NotReached
+        assertNull(problem { model.removeDevice(id, "a") })
+        wait(0)
+        assertEquals(listOf("b"), server(id).devices!!.map { it.id })
+        home.troubles["devices/remove"] = Problem.NotReached
+        assertEquals(Problem.NotReached, problem { model.removeDevice(id, "b") })
+        assertEquals(listOf("b"), server(id).devices!!.map { it.id })
+    }
+
+    @Test fun `an app that was already removed elsewhere counts as removed`(): Unit = run {
+        val id = pair(home, "10.0.0.1")
+        model.loadDevices(id)
+        home.devices = listOf("b", "c")
+        assertNull(problem { model.removeDevice(id, "a") })
+        wait(0)
+        assertEquals(listOf("b", "c"), server(id).devices!!.map { it.id }, "the list is read again")
+    }
+
+    @Test fun `alerts that cannot be read are marked, and the counts of the status are used`(): Unit = run {
+        home.alerts = listOf(1)
+        visible()
+        val id = pair(home, "10.0.0.1")
+        assertFalse(server(id).alertsFailed)
+        home.alerts = listOf(3, 2, 1)
+        home.troubles["alerts"] = Problem.BadAnswer
+        wait(10)
+        assertTrue(server(id).alertsFailed)
+        assertEquals(Reach.Current, server(id).reach)
+        assertEquals(1, server(id).alerts!!.size)
+        assertEquals(3, server(id).unseen)
+        home.troubles.clear()
+        wait(10)
+        assertFalse(server(id).alertsFailed)
+        assertEquals(3, server(id).alerts!!.size)
+    }
+
     @Test fun `alerts are marked as seen`(): Unit = run {
         home.alerts = listOf(4, 3)
         visible()
@@ -307,6 +374,19 @@ class HomeModelTest {
         assertTrue(phone.keys.values.all { it.key == null })
         restart()
         assertEquals(emptyList<Server>(), model.state.value.servers)
+    }
+
+    @Test fun `one that cannot be forgotten on disk is gone all the same, and the next save leaves it out`(): Unit = run {
+        val id = pair(home, "10.0.0.1")
+        val list = File(folder, "servers.json")
+        list.delete()
+        File(list, "x").mkdirs()
+        assertTrue(model.forget(id))
+        assertEquals(emptyList<Server>(), model.state.value.servers)
+        assertTrue("may reappear" in model.state.value.trouble!!)
+        list.deleteRecursively()
+        pair(shed, "10.0.0.2")
+        assertEquals(listOf("Shed"), phone.store().servers.map { it.name })
     }
 
     @Test fun `a damaged list is said and what belonged to it is removed`(): Unit = run {
@@ -382,6 +462,40 @@ class HomeModelTest {
         assertEquals(id, phone.teller.told.last().server)
     }
     private suspend fun testJob(work: suspend () -> Unit) = CoroutineScope(kotlin.coroutines.coroutineContext).launch { work() }
+
+    @Test fun `an alert that was over when it was first seen is told once when it opens again, also after a restart`(): Unit = run {
+        model.setAlerts(true)
+        home.alerts = listOf(17)
+        val id = pair(home, "10.0.0.1")
+        model.checkAlerts()
+        home.alerts = listOf(18, 17)
+        home.over = setOf(18)
+        model.checkAlerts()
+        restart()
+        visible()
+        assertEquals(emptyList<String>(), told)
+        assertEquals(setOf(18L), phone.store().last(id).passedOver)
+        // The latest id stays the same, so only the list can tell
+        home.over = emptySet()
+        phone.teller.onTell = { assertEquals(emptySet<Long>(), phone.store().last(id).passedOver) }
+        val before = home.count("alerts")
+        wait(20)
+        assertEquals(before + 2, home.count("alerts"), "the list is asked for each time")
+        assertEquals(listOf("Alert 18"), told)
+        restart()
+        model.checkAlerts()
+        home.over = setOf(18)
+        model.checkAlerts()
+        home.over = emptySet()
+        model.checkAlerts()
+        assertEquals(listOf("Alert 18"), told)
+    }
+
+    @Test fun `what was remembered before there were passed over alerts still loads`(): Unit = run {
+        val id = pair(home, "10.0.0.1")
+        File(folder, "$id.last.json").writeText("""{"status":null,"reached":5,"highest_alert":17,"stop_told":true}""")
+        assertEquals(Remembered(null, 5, 17, emptySet(), true), phone.store().last(id))
+    }
 
     @Test fun `what cannot be saved is not told yet`(): Unit = run {
         model.setAlerts(true)

@@ -41,6 +41,7 @@ private fun JsonElement?.text(): String? = plain()?.takeIf { it.isString }?.cont
 internal fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
 internal fun JsonObject.number(key: String): Double? = this[key].number()
 internal fun JsonObject.whole(key: String): Long? = number(key)?.takeIf { it % 1.0 == 0.0 && abs(it) < 9e15 }?.toLong()
+internal fun JsonObject.wholes(key: String): Set<Long> = (this[key] as? JsonArray).orEmpty().mapNotNull { it.number()?.toLong() }.toSet()
 internal fun JsonObject.text(key: String): String? = this[key].text()
 internal fun JsonObject.flag(key: String): Boolean? = this[key].plain()?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull()
 private fun JsonObject.level(key: String = "level") = Level.entries.find { it.name.lowercase() == text(key) } ?: Level.Unknown

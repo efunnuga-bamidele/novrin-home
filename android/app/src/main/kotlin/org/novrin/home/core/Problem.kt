@@ -16,6 +16,8 @@ sealed class Problem(val text: String) : Exception(text, null, false, false) {
     data object NewerServer : Problem("The server is newer than this app. Update Novrin Home on this phone.")
     /** The server says that something went wrong on its side, perhaps with its own words. */
     data class ServerTrouble(val words: String?) : Problem(if (words == null) "The server has a problem." else "The server has a problem: $words")
+    /** What was asked about is not there (any more). */
+    data object NotFound : Problem("The server does not know this any more.")
     data object BadAddress : Problem("This is not an address. It looks like 192.168.1.10 or server.local.")
     data object BadCode : Problem("A code has 10 letters and numbers, such as ABCDE-FGHJK.")
     data object BadLink : Problem("This is not a pairing link of a Novrin Home server.")
