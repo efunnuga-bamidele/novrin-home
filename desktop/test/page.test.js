@@ -23,7 +23,7 @@ async function browser(t, options = {}) {
 }
 /** The page in the desktop app, with two servers that have numbers from before. */
 async function desktop(t, get, extra = {}) {
-  const last = (name) => ({ at: NOW - 3600, status: { ...fixture("status"), server_name: name, level: "ok" } });
+  const last = (name) => ({ at: NOW - 5, status: { ...fixture("status"), server_name: name, level: "ok" } });
   const servers = ["one", "two"].map((id) => ({ id, name: id, address: id, kept: true, last: last(id) })), good = (data) => Promise.resolve({ data });
   return openPage(t, { now: NOW, ...extra, bridge: { servers: () => good(servers), settings: () => good({ name: "PC", safe: true, start: false, canStart: true, ...extra.settings }), get, onEvent() {} } });
 }
@@ -71,7 +71,7 @@ test("numbers from the disk are grey until the first answer, also after a change
   let answer = () => new Promise(() => {});
   const page = await desktop(t, (id, what) => answer(id, what));
   assert.ok(page.grey());
-  assert.match(page.text(), /Numbers from 13:00 Asking one for new ones/);
+  assert.match(page.text(), /Numbers from 13:59 Asking one for new ones/);
   assert.equal(page.document.title, "one · Novrin Home");
   answer = async (id) => ({ data: { ...fixture("status"), time: NOW + 1, server_name: id } });
   await page.fire("visibilitychange");
@@ -79,7 +79,7 @@ test("numbers from the disk are grey until the first answer, also after a change
   answer = () => new Promise(() => {});
   await page.fire("change", { target: { value: "two", dataset: { change: "server" } } });
   assert.ok(page.grey());
-  assert.match(page.text(), /Numbers from 13:00 Asking two/);
+  assert.match(page.text(), /Numbers from 13:59 Asking two/);
 });
 
 test("a page in a tab behind others loads, and asks each minute", async (t) => {
