@@ -69,7 +69,27 @@ test("new alerts: silent at first, once each, also after a restart", async (t) =
   list = [];
   assert.deepEqual(await look(), []);
   assert.equal(store.get(id).highest, 0);
-  assert.deepEqual(alerts.news(1, "nonsense"), { highest: 0, fresh: [] });
+  assert.deepEqual(alerts.news(1, "nonsense"), { highest: 0, fresh: [], passed: [] });
+});
+
+test("an alert that was over before anybody was told is told when it opens again, once", async (t) => {
+  const where = folder(t), said = [];
+  let list = [{ id: 17, ended: 9000, title: "Before pairing" }], time = 10000, store = openStore(where, fakeSafe());
+  const { id } = store.add(server);
+  const call = async (_server, what) => (what === "status" ? { time, alerts: { latest_id: list[0].id } } : { alerts: list });
+  const look = async () => { said.length = 0; await alerts.look(store, id, call, (note) => said.push(note.title)); return [...said]; };
+  assert.deepEqual(await look(), []);
+  list = [{ id: 18, ended: 9900, title: "Disk full" }, ...list];
+  assert.deepEqual(await look(), []);
+  store = openStore(where, fakeSafe());
+  list = [{ id: 18, ended: null, title: "Disk full" }, { id: 17, ended: null, title: "Before pairing" }];
+  assert.deepEqual(await look(), ["Before pairing", "Disk full"]);
+  assert.deepEqual(await look(), []);
+  list = list.map((one) => ({ ...one, ended: 9950 }));
+  assert.deepEqual(await look(), []);
+  list = list.map((one) => ({ ...one, ended: null }));
+  assert.deepEqual(await look(), [], "told before: opening and closing all day is not news");
+  assert.deepEqual(alerts.news(18, [{ id: 18, ended: 100 }], [18], 10000).passed, [], "long over: it gets a new number");
 });
 
 test("tokens are written only encrypted, and not at all without a safe place", (t) => {
