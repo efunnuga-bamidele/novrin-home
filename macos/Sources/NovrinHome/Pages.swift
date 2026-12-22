@@ -31,8 +31,8 @@ struct OverviewPage: View {
             .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top, spacing: 14) {
                 card("Disks", "disks", status.disks.map { ($0.name ?? $0.id, $0.percent == nil ? Words.unknown : "\(Words.percent($0.percent)) used", $0.level) }, none: "No disks were found.")
-                card("Backups", "backups", status.backups.map { ($0.name ?? $0.id, $0.lastOk == nil ? Words.unknown : status.ago($0.lastOk), $0.level) }, none: "No backups are set up.")
-                card("VPN devices", "vpn", (status.vpn?.devices ?? []).map { ($0.name, $0.online == true ? "Connected" : $0.online == false ? "Not connected" : Words.unknown, nil) }, none: status.vpn?.word ?? Words.unknown)
+                card("Backups", "backups", status.backups.map { ($0.name ?? $0.id, status.lastGood($0), $0.level) }, none: "No backups are set up.")
+                card("VPN devices", "vpn", (status.vpn.map { $0.enabled == true || $0.devices.isEmpty ? [] : [("VPN", $0.word, $0.level)] } ?? []) + (status.vpn?.devices ?? []).map { ($0.name, $0.online == true ? "Connected" : $0.online == false ? "Not connected" : Words.unknown, nil) }, none: status.vpn?.word ?? Words.unknown)
             }
             .fixedSize(horizontal: false, vertical: true)
             Graphs(server: server)
@@ -124,7 +124,7 @@ struct ListPage: View {
         default:
             Scroll(title: "Backups") {
                 rows(status.backups, none: "No backups are set up on this server.") { b in
-                    Line(title: b.name ?? b.id, notes: ["Last good one: \(b.lastOk == nil ? Words.unknown : "\(status.ago(b.lastOk)), \(Words.moment(b.lastOk))")", b.targets.isEmpty ? nil : "Kept on: \(b.targets.joined(separator: ", "))", b.maxAge.map { "Expected at least every \(Words.duration($0))" }].compactMap(\.self), level: b.level)
+                    Line(title: b.name ?? b.id, notes: ["Last good one: \(status.lastGood(b))\(b.lastOk == nil ? "" : ", \(Words.moment(b.lastOk))")", b.lastOk == nil ? nil : b.detail, b.targets.isEmpty ? nil : "Kept on: \(b.targets.joined(separator: ", "))", b.maxAge.map { "Expected at least every \(Words.duration($0))" }].compactMap(\.self), level: b.level)
                 }
             }
         }
@@ -153,7 +153,7 @@ struct AlertsPage: View {
                 }
             } else { Pane { Note("The alerts were not read yet.") } }
         }
-        .task(id: isWatched ? server.unseen : -1) {
+        .task(id: isWatched ? [server.unseen, server.state == .current ? 1 : 0] : []) {
             guard isWatched, server.unseen > 0 else { return }
             new.formUnion(server.alerts?.filter { $0.seen == false }.map(\.id) ?? [])
             do { try await server.markAlertsSeen(); problem = nil } catch { problem = error.localizedDescription }

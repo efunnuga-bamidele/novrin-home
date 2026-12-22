@@ -47,6 +47,9 @@ import UserNotifications
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
         model.start()
+        for n in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { [model] _ in MainActor.assumeIsolated { model.wokeUp() } }
+        }
         #if DEBUG
         if Snapshot.runIfAsked(ProcessInfo.processInfo.environment["NOVRIN_PANEL"] == nil ? window : Snapshot.window(panel)) { return }
         #endif

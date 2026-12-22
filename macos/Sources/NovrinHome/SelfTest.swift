@@ -138,6 +138,10 @@ import SwiftUI
         app.application(NSApp, open: [s.link(code)])
         await shoot("2 a link asks")
         say("the server hears nothing before the answer", s.log.isEmpty && navigation.question != nil)
+        app.application(NSApp, open: [URL(string: "novrinhome://pair?h=127.0.0.1")!])
+        say("a second link does not take its place", navigation.question != .badLink && navigation.message != nil)
+        navigation.message = nil
+        await rest()
         await cancel()
         say("Cancel leaves everything as it was", navigation.question == nil && s.log.isEmpty && model.servers.isEmpty)
 

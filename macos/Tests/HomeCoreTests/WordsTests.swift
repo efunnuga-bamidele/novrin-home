@@ -6,6 +6,12 @@ import Testing
     private func plain(_ s: String) -> String { s.replacingOccurrences(of: "\u{A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ") }
     private func status(_ json: String) throws -> Status { try Answers.decode(Status.self, Data(json.utf8)) }
 
+    @Test func aBackupThatNeverRanIsNotUnknown() throws {
+        let s = try status(#"{"time":1000000,"level":"warning","backups":[{"id":"a","level":"warning"},{"id":"b","level":"unknown","detail":"The folder is not there."},{"id":"c","level":"unknown"},{"id":"d","level":"ok","last_ok":996400}]}"#)
+        #expect(s.backups.map(s.lastGood) == ["No backup yet", "Not known. The folder is not there.", "Not known", "1 hour ago"])
+        #expect(s.troubles.map(\.detail) == ["No backup yet"])
+    }
+
     @Test func unknownIsNeverZero() {
         for w in [Words.percent(nil), Words.celsius(nil), Words.bytes(nil), Words.rate(nil), Words.duration(nil), Words.moment(nil)] { #expect(w == "Not known") }
         #expect(plain(Words.percent(0)) == "0 %")
@@ -25,7 +31,7 @@ import Testing
         let s = try status(#"{"time":1000000,"level":"critical","cpu":{"level":"warning"},"memory":{"level":"warning"},"vpn":{"enabled":false,"level":"warning"},"updates":{"level":"warning"},"disks":[{"id":"/","level":"warning"},{"id":"/a","level":"ok"}],"temperatures":[{"id":"t","level":"warning"}],"backups":[{"id":"b","level":"warning"}],"services":[{"id":"s","running":false,"level":"critical"},{"id":"u","level":"unknown"}]}"#)
         #expect(s.troubles.count == s.attention && s.attention == 8)
         #expect(s.troubles.first == Trouble(level: .critical, title: "s", detail: "Stopped", section: "services"))
-        #expect(s.troubles.contains { $0.detail == "Last good backup: Not known" } && s.troubles.contains { $0.detail == "The VPN is off" })
+        #expect(s.troubles.contains { $0.detail == "No backup yet" } && s.troubles.contains { $0.detail == "The VPN is off" })
         let f = try Answers.decode(Status.self, Data(contentsOf: fixtures.appendingPathComponent("status.json")))
         #expect(f.troubles.map(\.title) == ["Media"] && f.troubles.count == f.attention)
     }

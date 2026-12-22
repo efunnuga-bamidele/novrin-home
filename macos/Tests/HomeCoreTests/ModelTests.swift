@@ -28,6 +28,16 @@ final class Told: AlertNotifier {
     var files: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: folder.url.path)) ?? []).sorted() }
 }
 
+/// A Keychain that is closed.
+final class ShyTokens: TokenStore, @unchecked Sendable {
+    private let real: MemoryTokens
+    var isOpen = false, asked = 0
+    init(_ real: MemoryTokens) { self.real = real }
+    func token(for id: UUID) throws -> String? { asked += 1; guard isOpen else { throw Problem.keychain }; return real.token(for: id) }
+    func save(_ token: String, for id: UUID) throws { real.save(token, for: id) }
+    func remove(for id: UUID) throws { real.remove(for: id) }
+}
+
 @MainActor struct ModelTests {
     let mac = PretendMac()
 
@@ -209,6 +219,60 @@ final class Told: AlertNotifier {
         try s.write(String(decoding: fixture("status.json"), as: UTF8.self).replacingOccurrences(of: #""latest_id": 18"#, with: #""latest_id": 19"#), to: "status.json")
         await server.poll()
         #expect(mac.told.notices.map(\.title) == ["Alert 19"])
+    }
+
+    @Test func alertNumbersThatBeginAnew() async throws {
+        let s = try FakeServer(), m = mac.open()
+        try await m.pair(s.link).poll()
+        // Put back from an older copy: 18 was the highest
+        try s.write(#"{"alerts":[{"id":12,"level":"warning","title":"New","message":"m","started":1,"ended":null,"seen":false},{"id":11,"level":"warning","title":"Old","message":"m","started":1,"ended":null,"seen":true}]}"#, to: "alerts.json")
+        m.windowIsVisible = true
+        await m.servers[0].poll()
+        await m.servers[0].poll()
+        #expect(mac.told.notices.map(\.title) == ["New"])
+        try s.alerts([(13, true), (12, true)])
+        await m.servers[0].poll()
+        #expect(mac.told.notices.map(\.title) == ["New", "Alert 13"])
+    }
+
+    @Test func numbersThatDoNotChangeAreOld() async throws {
+        mac.timing.stuck = .milliseconds(200)
+        let s = try FakeServer(), m = mac.open(), server = try await m.pair(s.link)
+        await server.poll()
+        #expect(server.state == .current)
+        try await Task.sleep(for: .milliseconds(300))
+        await server.poll()
+        #expect(server.state == .notMeasuredSince(Date(timeIntervalSince1970: server.status!.time)) && server.numbersAreOld && server.mark == .notKnown)
+        #expect(server.sentence.hasPrefix("The server has not measured since"))
+        try s.write(String(decoding: fixture("status.json"), as: UTF8.self).replacingOccurrences(of: "\"time\": \(Int(server.status!.time))", with: "\"time\": \(Int(server.status!.time) + 10)"), to: "status.json")
+        await server.poll()
+        #expect(server.state == .current)
+    }
+
+    @Test func afterSleepNumbersAreNotCurrent() async throws {
+        mac.timing.stale = 0.2
+        let s = try FakeServer(), m = mac.open(), server = try await m.pair(s.link)
+        await server.poll()
+        m.wokeUp()
+        #expect(server.state == .current)
+        try await Task.sleep(for: .milliseconds(300))
+        m.wokeUp()
+        #expect(server.state == .loading && server.status != nil)
+        await server.poll()
+        #expect(server.state == .current)
+    }
+
+    @Test func aClosedKeychainIsAskedAgainWhenSomebodyLooks() async throws {
+        let s = try FakeServer()
+        try await mac.open().pair(s.link)
+        let shy = ShyTokens(mac.tokens), m = HomeModel(folder: mac.folder, tokens: shy, notifier: mac.told, timing: mac.timing), server = m.servers[0]
+        await server.poll()
+        await server.poll()
+        #expect(server.state == .neverReached(.keychain) && shy.asked == 1 && server.sentence == Problem.keychain.text)
+        shy.isOpen = true
+        m.windowIsVisible = true
+        await server.poll()
+        #expect(server.state == .current && shy.asked == 2)
     }
 
     // MARK: What people ask for

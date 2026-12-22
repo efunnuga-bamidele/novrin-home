@@ -51,12 +51,18 @@ extension Status.Service {
 extension Status.VPN {
     public var word: String {
         if available == false { return "This server has no VPN" }
-        return switch enabled { case true?: "The VPN is on"; case false?: "The VPN is off"; case nil: Words.unknown }
+        return switch enabled { case true?: "The VPN is on"; case false?: "The VPN is off"; case nil: "It is not known whether the VPN is on" }
     }
     public var connected: Int { devices.filter { $0.online == true }.count }
 }
 
 extension Status {
+    /// Without a time, a warning means that it is set up and never worked; otherwise nobody knows.
+    public func lastGood(_ b: Backup) -> String {
+        if b.lastOk != nil { return ago(b.lastOk) }
+        return b.level.needsAttention ? "No backup yet" : [Words.unknown, b.detail].compactMap(\.self).joined(separator: ". ")
+    }
+
     /// Everything that `attention` counts, the worst first.
     public var troubles: [Trouble] {
         var all: [Trouble] = []
@@ -69,7 +75,7 @@ extension Status {
         for t in temperatures { add(t.level, t.name ?? t.id, Words.celsius(t.celsius), "temperatures") }
         for s in services { add(s.level, s.name ?? s.id, s.word, "services") }
         add(vpn?.level, "VPN", vpn?.word ?? Words.unknown, "vpn")
-        for b in backups { add(b.level, b.name ?? b.id, "Last good backup: \(b.lastOk == nil ? Words.unknown : ago(b.lastOk))", "backups") }
+        for b in backups { add(b.level, b.name ?? b.id, b.lastOk == nil ? lastGood(b) : "Last good backup: \(lastGood(b))", "backups") }
         add(updates?.level, "Updates", "Next: \(updates?.nextRun ?? Words.unknown)", "home")
         return all.enumerated().sorted { ($0.element.level, -$0.offset) > ($1.element.level, -$1.offset) }.map(\.element)
     }
@@ -99,7 +105,7 @@ extension ServerModel {
     public var mark: Mark {
         switch state {
         case .loading: .asking
-        case .neverReached, .notReachedSince: .notKnown
+        case .neverReached, .notReachedSince, .notMeasuredSince: .notKnown
         case .pairAgain, .otherCertificate: .attention
         case .current: status.map { $0.level.needsAttention || $0.attention > 0 ? .attention : $0.level == .unknown ? .notKnown : .fine } ?? .notKnown
         }

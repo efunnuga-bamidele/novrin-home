@@ -69,13 +69,14 @@ struct RootView: View {
         case .neverReached: "Not reached yet"
         case .pairAgain: "Pair again"
         case .otherCertificate: "Another server answered"
-        case .current, .notReachedSince: "No numbers yet"
+        case .current, .notReachedSince, .notMeasuredSince: "No numbers yet"
         }
     }
     private func why(_ s: ServerModel) -> String? {
         let old = s.status == nil ? "" : "These are the numbers from \((s.reached ?? .distantPast).formatted(date: .abbreviated, time: .shortened))."
         return switch s.state {
         case .notReachedSince(_, let p): p.text + (s.status == nil ? "" : " The numbers are from then.")
+        case .notMeasuredSince: "It answers, but its numbers do not change. Starting Novrin Home again on the server can help."
         case .otherCertificate: "If you set up the server anew, forget it in Settings and pair again. \(old)"
         case .neverReached, .current: nil
         case .loading, .pairAgain: old.isEmpty || s.reached == nil ? nil : old
@@ -84,7 +85,7 @@ struct RootView: View {
     @ViewBuilder private func action(_ s: ServerModel) -> some View {
         switch s.state {
         case .loading, .current: EmptyView()
-        case .neverReached, .notReachedSince: Button("Try Again") { s.refresh() }
+        case .neverReached, .notReachedSince, .notMeasuredSince: Button("Try Again") { s.refresh() }
         case .pairAgain: Button("Pair Again…") { navigation.ask(.pairAnother(address: s.address.label)) }
         case .otherCertificate: Button("Open Settings") { navigation.section = "settings" }
         }

@@ -39,7 +39,7 @@ public struct Status: Codable, Sendable, Equatable {
         public struct Device: Codable, Sendable, Equatable { public var name: String; @Maybe public var lastSeen: Double?; @Maybe public var online: Bool? }
         @Maybe public var available: Bool?; @Maybe public var enabled: Bool?; public var level: Level; @Each public var devices: [Device]
     }
-    public struct Backup: Codable, Sendable, Equatable, Identifiable { public var id: String; @Maybe public var name: String?; @Each public var targets: [String]; @Maybe public var lastOk: Double?; @Maybe public var maxAge: Double?; public var level: Level }
+    public struct Backup: Codable, Sendable, Equatable, Identifiable { public var id: String; @Maybe public var name: String?; @Each public var targets: [String]; @Maybe public var lastOk: Double?; @Maybe public var maxAge: Double?; public var level: Level; @Maybe public var detail: String? }
     public struct Service: Codable, Sendable, Equatable, Identifiable { public var id: String; @Maybe public var name: String?; @Maybe public var kind: String?; @Maybe public var running: Bool?; @Maybe public var detail: String?; public var level: Level }
     public struct Updates: Codable, Sendable, Equatable { @Maybe public var nextRun: String?; public var level: Level }
     public struct AlertCount: Codable, Sendable, Equatable { @Maybe public var open: Int?; @Maybe public var unseen: Int?; @Maybe public var latestId: Int? }

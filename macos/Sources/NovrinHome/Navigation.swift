@@ -39,7 +39,11 @@ import HomeCore
     }
     func close() { if !isBusy { (question, problem) = (nil, nil) } }
 
-    func open(_ url: URL) { ask(PairLink(url.absoluteString).map(Question.pair) ?? .badLink) }
+    /// A second link never takes the place of a question that is open: people would answer another one than they read.
+    func open(_ url: URL) {
+        guard question == nil else { return message = "Another link was opened meanwhile. Open it again after this question." }
+        ask(PairLink(url.absoluteString).map(Question.pair) ?? .badLink)
+    }
     func open(server: UUID?) { (chosen, section) = (server ?? chosen, "alerts") }
 
     // MARK: Doing it

@@ -8,6 +8,10 @@ public struct Timing: Sendable {
     public var watched: Duration = .seconds(10)
     public var hidden: Duration = .seconds(30)
     public var timeout: TimeInterval = 8
+    /// A server that answers for this long with the same numbers has stopped measuring.
+    public var stuck: Duration = .seconds(180)
+    /// Numbers older than this, as after sleep, are not current until there is an answer.
+    public var stale: TimeInterval = 90
     public init() {}
 }
 
@@ -18,7 +22,7 @@ public struct Timing: Sendable {
     public private(set) var trouble: String?
     /// Asks more often while somebody is looking, and at once when they begin to.
     public var windowIsVisible = false {
-        didSet { for s in servers { s.isWatched = windowIsVisible; if windowIsVisible, !oldValue { s.wake() } } }
+        didSet { for s in servers { s.isWatched = windowIsVisible; if windowIsVisible, !oldValue { s.refresh() } } }
     }
 
     @ObservationIgnored private let folder: AppFolder
@@ -51,6 +55,8 @@ public struct Timing: Sendable {
     }
 
     public func start() { running = true; for s in servers { s.start() } }
+    /// After sleep: numbers may be old, and the Keychain may be open again.
+    public func wokeUp() { for s in servers { s.fade(); s.refresh() } }
     public func stop() { running = false; for s in servers { s.stop() } }
 
     /// The name other apps see for this Mac.
@@ -124,6 +130,8 @@ public struct Timing: Sendable {
         case current
         case neverReached(Problem)
         case notReachedSince(Date, Problem)
+        /// It answers, but its numbers stay those of this time by its own clock.
+        case notMeasuredSince(Date)
         case pairAgain
         case otherCertificate
     }
@@ -147,11 +155,16 @@ public struct Timing: Sendable {
         case .loading: "Asking the server"
         case .current: status?.sentence ?? ""
         case .neverReached(let p): p.text
-        case .notReachedSince(let d, _): "Not reached since " + d.formatted(date: Calendar.current.isDateInToday(d) ? .omitted : .abbreviated, time: .shortened)
+        // The server was not even asked
+        case .notReachedSince(_, .keychain): Problem.keychain.text
+        case .notReachedSince(let d, _): "Not reached since " + Self.moment(d)
+        case .notMeasuredSince(let d): "The server has not measured since " + Self.moment(d)
         case .pairAgain: Problem.tokenRefused.text
         case .otherCertificate: Problem.otherCertificate.text
         }
     }
+
+    private static func moment(_ d: Date) -> String { d.formatted(date: Calendar.current.isDateInToday(d) ? .omitted : .abbreviated, time: .shortened) }
 
     @ObservationIgnored let saved: SavedServer
     @ObservationIgnored let memory: JSONStore<Remembered>
@@ -161,6 +174,8 @@ public struct Timing: Sendable {
     @ObservationIgnored private let timing: Timing
     @ObservationIgnored private var highestAlert: Int?
     @ObservationIgnored private var counted: Status.AlertCount?
+    /// When the server's own time last changed.
+    @ObservationIgnored private var measured: (time: Double, at: ContinuousClock.Instant)?
     @ObservationIgnored private var writtenAt = Date.distantPast
     /// Kept also when it failed: asking the Keychain again would show its question every ten seconds.
     @ObservationIgnored private var client: Result<Client, Problem>?
@@ -203,12 +218,18 @@ public struct Timing: Sendable {
         wake()
     }
 
+    /// Numbers from before a long pause are not shown as current.
+    func fade() { if state == .current, let reached, Date().timeIntervalSince(reached) > timing.stale { state = .loading } }
+
     func poll() async {
+        fade()
         do {
             let client = try await connect()
             let new = try await client.status()
             guard !closed else { return }
-            (status, reached, state) = (new, Date(), .current)
+            if measured?.time != new.time { measured = (new.time, .now) }
+            (status, reached) = (new, Date())
+            state = measured!.at.duration(to: .now) > timing.stuck ? .notMeasuredSince(Date(timeIntervalSince1970: new.time)) : .current
             if isWatched || alerts == nil || new.alerts != counted, let list = try? await client.alerts(), !closed {
                 counted = new.alerts
                 await take(list)
@@ -230,11 +251,13 @@ public struct Timing: Sendable {
         alerts = list.sorted { ($0.isOpen ? 1 : 0, $0.id) > ($1.isOpen ? 1 : 0, $1.id) }
         let top = list.map(\.id).max() ?? 0
         guard let known = highestAlert else { highestAlert = top; return remember() }
-        guard top > known else { return }
-        // Saved first: a crash in between loses one notification, but never repeats one
+        guard top != known else { return }
         highestAlert = top
         remember()
-        for n in AlertNotice.about(alerts!.filter { $0.id > known && $0.isOpen }, server: id, name: name) { await notifier.post(n) }
+        // Lower numbers: the server's list began anew or was put back, so nothing says which of these were told
+        let news = alerts!.filter { $0.isOpen && (top > known ? $0.id > known : $0.seen == false) }
+        // Saved first: a crash in between loses one notification, but never repeats one
+        for n in AlertNotice.about(news, server: id, name: name) { await notifier.post(n) }
     }
 
     private func remember() {
