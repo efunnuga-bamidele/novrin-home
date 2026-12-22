@@ -1,13 +1,14 @@
 import json
 import os
 import subprocess
+import threading
 import time
 import types
 from unittest import mock
 
-from helpers import SERVER, Case, config, fixture
+from helpers import SERVER, Alerts, Case, config, fixture, store
 from novrin_home import linux, measure, programs
-from novrin_home.monitor import compose
+from novrin_home.monitor import Monitor, compose
 from test_server import shape
 
 G = 10 ** 9
@@ -121,7 +122,7 @@ GOOD = """case "$1 $2" in
  {"id":"cloud","name":"Cloud","on":true,"soon":false,"units":[{"name":"c","active":false},{"name":"d","active":true}]},
  {"id":"off","name":"Off","on":false,"units":[]},{"id":"later","name":"Later","on":true,"soon":true,"units":[]}]';;
 "vpn status") printf 'enabled=yes\\nport=51820\\nendpoint=h:1\\ndevices=3\\npeer.phone.key=SECRET\\npeer.phone.handshake=%s\\npeer.my.tab.handshake=1000\\npeer.laptop.handshake=0\\n' $(date +%s);;
-"overview --json") echo '{"backup":{"targets":["usb"],"last_ok":1000,"stale":true},"autoupdate":{"next_run":"Wed 04:00"}}';;
+"overview --json") echo '{"backup":{"targets":["usb"],"last_ok":1000,"stale":true},"autoupdate":{"next_run":"Wed 04:00"},"public_name":"home.example.org","tailscale":"100.64.0.9"}';;
 esac
 """
 
@@ -164,6 +165,12 @@ class Programs(Case):
         self.program("novrin-server", GOOD)
         subprocess.run([os.path.join(SERVER, "novrin-home-ask"), place], check=True, env=dict(os.environ))
         self.assertEqual(sorted(os.listdir(place)), ["list", "overview", "vpn"])
+        kept = ""
+        for name in os.listdir(place):
+            with open(os.path.join(place, name)) as file:
+                kept += file.read()
+        for private in ("home.example.org", "100.64.0.9", "SECRET", "endpoint"):   # every user may read these files
+            self.assertNotIn(private, kept)
         self.program("novrin-server", 'case "$1 $2" in "vpn status") echo enabled=yes; echo devices=3;; '
                      '"overview --json") echo \'{"backup":{"targets":null,"last_ok":%d,"stale":false}}\';; esac' % time.time())
         slow, _ = self.slow()
@@ -172,7 +179,8 @@ class Programs(Case):
         for name in os.listdir(place):
             os.utime(os.path.join(place, name), (time.time() - 600,) * 2)
         slow, _ = self.slow()
-        self.assertEqual((slow["vpn"]["enabled"], slow["vpn"]["devices"]), (True, []))
+        self.assertEqual((slow["vpn"]["enabled"], slow["vpn"]["devices"]),   # not known, not absent
+                         (True, [{"name": "3 devices", "last_seen": None, "online": None}]))
         self.assertEqual((slow["backups"][0]["targets"], slow["backups"][0]["level"]), ([], "ok"))   # known without targets
 
     def test_known_apps_stay_when_the_answer_fails(self):
@@ -211,11 +219,123 @@ LoadState=loaded\\nActiveState=activating\\nSubState=auto-restart\\n\\nLoadState
     def test_own_backups(self):
         path = os.path.join(self.temp, "b")
         data = {"backups": [{"name": "Photos", "path": path, "max_age_hours": 1}]}
-        self.assertEqual(self.slow(data)[0]["backups"][0]["level"], "warning")
         os.makedirs(path + "/deep")
+        self.assertEqual(self.slow(data)[0]["backups"][0]["level"], "warning")   # there, but no backup yet
         open(path + "/deep/file", "w").close()
         now = int(time.time())
         for age, level in ((60, "ok"), (5000, "warning"), (8000, "critical")):
             os.utime(path + "/deep/file", (now - age, now - age))
             row = self.slow(data)[0]["backups"][0]
             self.assertEqual((row["last_ok"], row["level"], row["max_age"]), (now - age, level, 3600))
+
+    def test_backup_folder_that_is_not_there(self):
+        path = os.path.join(self.temp, "disk")
+        m = measure.Measurer(config.Config({"backups": [{"name": "Photos", "path": path}]}))
+
+        def look():
+            row = m.slow()[0]["backups"][0]
+            return row["level"], row["last_ok"] is None, row["detail"]
+        self.assertEqual(look()[:2], ("unknown", True))
+        self.assertIn("never there", look()[2])
+        os.mkdir(path)
+        open(path + "/file", "w").close()
+        self.assertEqual(look(), ("ok", False, None))   # seen in the next round, not after 30 minutes
+        os.rename(path, path + "-away")
+        m.backup_times.clear()
+        self.assertEqual(look(), ("unknown", True, measure.MISSING))
+
+    def test_backup_folder_that_may_only_partly_be_read(self):
+        path = os.path.join(self.temp, "b")
+        os.makedirs(path + "/new")
+        open(path + "/old", "w").close()
+        os.utime(path + "/old", (1000, 1000))
+
+        def walk(top, onerror):
+            yield top, ["new"], ["old"]
+            onerror(PermissionError(13, "no", top + "/new"))
+        with mock.patch.object(measure.os, "walk", walk):
+            row = self.slow({"backups": [{"name": "Photos", "path": path}]})[0]["backups"][0]
+        self.assertEqual((row["level"], row["last_ok"]), ("unknown", None))
+        self.assertTrue(row["detail"])
+
+    def test_long_look_at_a_backup_counts_when_it_is_done(self):
+        go_on, calls = threading.Event(), []
+
+        def newest(path):
+            calls.append(path)
+            go_on.wait(10)
+            return int(time.time()) - 60, None
+        m = measure.Measurer(config.Config({"backups": [{"name": "Photos", "path": "/x"}]}))
+        m.backup_wait = 0.05
+        with mock.patch.object(measure, "newest_file", newest):
+            for _ in range(2):
+                self.assertEqual(m.slow()[0]["backups"][0]["level"], "unknown")
+            thread = m.backup_looks["photos"][1]
+            go_on.set()
+            thread.join(5)
+            self.assertEqual(m.slow()[0]["backups"][0]["level"], "ok")
+        self.assertEqual(len(calls), 1)
+
+    def test_app_that_starts_again_and_again(self):
+        self.program("novrin-server", GOOD.replace('"active":null', '"active":"activating"'))
+        m = measure.Measurer(config.Config())
+        looks = [next(s for s in m.slow()[0]["services"] if s["id"] == "jellyfin") for _ in range(measure.STARTING_ROUNDS)]
+        self.assertEqual([s["running"] for s in looks], [None] * (measure.STARTING_ROUNDS - 1) + [False])
+        self.assertEqual((looks[0]["level"], looks[-1]["level"]), ("unknown", "critical"))
+        self.program("novrin-server", GOOD.replace('"active":null', '"active":"active"'))
+        self.assertNotIn("critical", [s["level"] for s in m.slow()[0]["services"] if s["id"] == "jellyfin"])
+
+    def test_vpn_devices_that_are_not_told(self):
+        self.program("novrin-server", GOOD)
+        m = measure.Measurer(config.Config())
+        m.slow()
+        for answer, names in (("enabled=yes; echo devices=3", ["Phone", "My.tab", "Laptop"]), ("devices=0", [])):
+            self.program("novrin-server", '[ "$1" = vpn ] && echo ' + answer)
+            devices = m.slow()[0]["vpn"]["devices"]
+            self.assertEqual([(d["name"], d["last_seen"], d["online"]) for d in devices], [(n, None, None) for n in names])
+        self.program("novrin-server", "printf 'enabled=yes\\ndevices=1\\npeer.phone.handshake=\\n'")   # wg0 is down
+        self.assertEqual(m.slow()[0]["vpn"]["devices"], [{"name": "Phone", "last_seen": None, "online": None}])
+
+    def test_handshake_is_compared_with_the_time_of_the_answer(self):
+        now = int(time.time())
+        self.tree({"/run/novrin-home-ask/vpn": "enabled=yes\ndevices=1\npeer.phone.handshake=%d\n" % (now - 290)})
+        os.utime(self.temp + "/root/run/novrin-home-ask/vpn", (now - 150,) * 2)
+        self.program("novrin-server", "exit 1")
+        self.assertIs(self.slow()[0]["vpn"]["devices"][0]["online"], True)
+
+    def monitor(self, data=None):
+        folder = store.Folder(os.path.join(self.temp, "state"))
+        return Monitor(config.Config(data), Alerts(folder), store.History(folder))
+
+    def test_before_the_first_slow_round_nothing_is_said_to_be_absent(self):
+        self.program("novrin-server", GOOD)
+        monitor = self.monitor({"backups": [{"name": "Photos", "path": "/x"}], "services": ["smb"]})
+        monitor.fast = dict(fixture("status"), disks=[], temperatures=[])
+        for key in ("vpn", "backups", "services", "updates", "alerts"):
+            del monitor.fast[key]
+        status = monitor.status(0)
+        shape(self, fixture("status"), status)
+        self.assertEqual((status["level"], status["vpn"]["available"], status["vpn"]["enabled"]), ("unknown", True, None))
+        self.assertEqual([d["online"] for d in status["vpn"]["devices"]], [None])
+        self.assertEqual([(b["id"], b["level"]) for b in status["backups"]],
+                         [("novrin-server", "unknown"), ("photos", "unknown")])
+        self.assertEqual([(s["name"], s["running"]) for s in status["services"]],
+                         [("Apps of Novrin Server", None), ("smb", None)])
+        monitor.measurer.config.backups.clear()
+        monitor.slow_step()
+        self.assertEqual(len(monitor.status(0)["vpn"]["devices"]), 3)
+
+    def test_a_part_that_fails_is_not_known_and_the_others_go_on(self):
+        monitor = self.monitor()
+        monitor.fast_step()
+        monitor.fast["time"] -= 1000
+        broken = mock.Mock(side_effect=RuntimeError)
+        old = [dict(id="a", name="A", path="/a", filesystem="ext4", total=1, used=1, free=0, percent=100.0, level="critical")]
+        monitor.measurer.known_disks = old
+        with mock.patch.multiple(measure.system, memory=broken, disks=broken, temperatures=broken), \
+                mock.patch.object(measure.traceback, "print_exc"):
+            monitor.fast_step()
+        status = monitor.status(0)
+        self.assertAlmostEqual(status["time"], time.time(), delta=5)
+        self.assertEqual((status["memory"]["used"], status["memory"]["level"]), (None, "unknown"))
+        self.assertEqual([(d["id"], d["percent"], d["level"]) for d in status["disks"]], [("a", None, "unknown")])

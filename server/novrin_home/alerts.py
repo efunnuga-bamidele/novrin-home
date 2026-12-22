@@ -57,6 +57,9 @@ class Alerts:
         self.folder = folder
         self.lock = threading.Lock()
         self.items = folder.read_json("alerts.json", [])   # oldest first; "peak" is the worst level it ever had
+        # When alerts.json was deleted, the numbers go on after the ones the paired apps have already seen
+        self.last_id = max([a["id"] for a in self.items]
+                           + [d.get("seen_up_to", 0) for d in folder.read_json("devices.json", [])] + [0])
         self.before = {}   # (part, source) -> level of the last measurement
 
     def update(self, status, complete, now):
@@ -97,29 +100,32 @@ class Alerts:
         # New, or worse than it ever was: that deserves its own alert, so that the apps tell it.
         if is_open:
             last["ended"] = now
-        self.items.append({"id": self.items[-1]["id"] + 1 if self.items else 1, "part": part, "source": source,
+        self.last_id += 1
+        self.items.append({"id": self.last_id, "part": part, "source": source,
                            "level": level, "peak": level, "title": title, "message": message, "started": now,
                            "ended": None})
         return True
 
     def latest_id(self):
         with self.lock:
-            return self.items[-1]["id"] if self.items else 0
+            return self.last_id
 
     def seen_for_new_device(self):
         """A new app starts with the old alerts seen: all before the first one that is still open."""
         with self.lock:
             first_open = next((a["id"] for a in self.items if a["ended"] is None), None)
-            return first_open - 1 if first_open else self.items[-1]["id"] if self.items else 0
+            return first_open - 1 if first_open else self.last_id
 
     def list(self, seen_up_to):
+        """Newest first: the last 200, and older ones that are still open."""
         with self.lock:
             return [{"id": a["id"], "part": a["part"], "source": a["source"], "level": a["level"], "title": a["title"],
                      "message": a["message"], "started": a["started"], "ended": a["ended"],
-                     "seen": a["id"] <= seen_up_to} for a in self.items[:-KEEP - 1:-1]]
+                     "seen": a["id"] <= seen_up_to} for i, a in enumerate(reversed(self.items))
+                    if i < KEEP or a["ended"] is None]
 
     def counts(self, seen_up_to):
         with self.lock:
             return {"open": sum(a["ended"] is None for a in self.items),
                     "unseen": sum(a["id"] > seen_up_to for a in self.items),
-                    "latest_id": self.items[-1]["id"] if self.items else 0}
+                    "latest_id": self.last_id}

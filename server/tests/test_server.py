@@ -108,6 +108,14 @@ class Api(ServerCase):
         store.Devices(self.folder).remove(first["device_id"])   # what `forget` does in another process
         self.refused(self.call("GET", "/api/v1/status", headers=one), 401, "unauthorized")
 
+    def test_a_full_disk_fails_no_request(self):
+        _, token = self.pair()
+        self.devices.saved_at -= 1000
+        with mock.patch.object(self.folder, "write", side_effect=OSError(28, "No space left on device")) as write:
+            for _ in range(3):
+                self.assertEqual(self.call("GET", "/api/v1/status", headers=token)[0], 200)
+        self.assertEqual(write.call_count, 1)   # the next try is in 5 minutes, not with every request
+
     def test_cookie_and_origin(self):
         code = pairing.new_code(self.folder, time.time())
         body = {"name": "Browser", "code": code[:5].lower() + " - " + code[5:]}

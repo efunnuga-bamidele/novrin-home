@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Asks novrin-server three fixed questions as the administrator and leaves the answers in /run/novrin-home-ask.
 # novrin-server names the VPN devices, and says where backups go, only to the administrator, and the Home server is
-# not one: it can only read these answers. They hold names and times, no keys. Takes no input from anybody.
+# not one: it can only read these answers. They hold names and times, no keys. Every user of this computer can read them,
+# so only what the Home server uses is kept. Takes no input from anybody.
 set -uo pipefail
 umask 022
 place="${1:-/run/novrin-home-ask}"
@@ -14,7 +15,26 @@ ask() {  # ask FILE QUESTION...
         rm -f "${place}/.${file}"
     fi
 }
-ask vpn vpn status
+only_devices() {   # not the keys, and not the public name of this computer
+    timeout 20 novrin-server vpn status 2>/dev/null | grep -E '^(enabled|devices)=|^peer\..*\.handshake='
+}
+if only_devices > "${place}/.vpn"; then
+    mv -f "${place}/.vpn" "${place}/vpn"
+else
+    rm -f "${place}/.vpn"
+fi
 ask list list --json
-ask overview overview --json
+only_used() {   # the rest of the overview holds the public name and addresses of this computer
+    timeout 20 novrin-server overview --json 2>/dev/null | python3 -I -c '
+import json, sys
+overview = json.load(sys.stdin)
+used = {"backup": ("targets", "last_ok", "stale"), "autoupdate": ("next_run",)}
+json.dump({part: {k: overview[part].get(k) for k in keys} for part, keys in used.items()
+           if isinstance(overview.get(part), dict)}, sys.stdout)' 2>/dev/null
+}
+if only_used > "${place}/.overview"; then
+    mv -f "${place}/.overview" "${place}/overview"
+else
+    rm -f "${place}/.overview"
+fi
 exit 0

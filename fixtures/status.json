@@ -104,7 +104,8 @@
       ],
       "last_ok": 1766382000,
       "max_age": 172800,
-      "level": "ok"
+      "level": "ok",
+      "detail": null
     }
   ],
   "services": [

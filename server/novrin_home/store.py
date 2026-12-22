@@ -192,11 +192,16 @@ class Devices:
         if found:
             self.seen_at[found["id"]] = int(time.time())
             if abs(time.time() - self.saved_at) > 300:
+                self.saved_at = time.time()   # also when it fails (a full disk): the next try is in 5 minutes
                 self.save()
         return found
 
     def save(self):
-        self._change(lambda devices: (devices, None))
+        """Only the times of the last requests. No request may fail because they cannot be kept."""
+        try:
+            self._change(lambda devices: (devices, None))
+        except (OSError, StateError) as error:
+            print("The times of the last requests could not be saved: %s" % type(error).__name__, flush=True)
 
     def remove(self, device_id):
         return self._change(lambda devices: ([d for d in devices if d["id"] != device_id],
