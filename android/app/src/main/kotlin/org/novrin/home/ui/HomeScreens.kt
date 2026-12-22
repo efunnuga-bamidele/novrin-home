@@ -34,26 +34,25 @@ class HomeActions(
     val ask: (String) -> Unit = {},
     val askedIsDone: () -> Unit = {},
     val troubleIsRead: () -> Unit = {},
+    /** False when the server could not be told, so that it still lists this phone. */
+    val forget: suspend (String) -> Boolean = { true },
+    val loadDevices: suspend (String) -> Unit = {},
+    val removeDevice: suspend (server: String, device: String) -> Unit = { _, _ -> },
+    val setAlerts: suspend (Boolean) -> Unit = {},
+    /** Whether Android shows this app's notifications at all. */
+    val notificationsAllowed: () -> Boolean = { true },
     val now: () -> Long = System::currentTimeMillis,
 ) {
     constructor(model: HomeModel) : this(
         model::refresh, { model.loadHistory(it) }, model::markSeen, model::showIsDone,
         { model.pair(it) }, { address, code -> model.pair(address, code) }, model::ask, model::askedIsDone,
-        model::troubleIsRead,
+        model::troubleIsRead, model::forget, model::loadDevices, model::removeDevice, model::setAlerts, { model.notificationsAllowed },
     )
 }
 
-/**
- * The whole app. [other] draws [Page.Settings] and [Page.Devices] under the title bar; it gets where people are and how
- * to go elsewhere.
- */
+/** The whole app. */
 @Composable
-fun HomeScreens(
-    state: HomeState,
-    actions: HomeActions,
-    start: Nav = Nav(),
-    other: @Composable (page: Page, nav: Nav, go: (Nav) -> Unit) -> Unit = { page, _, _ -> ComingPage(page) },
-) {
+fun HomeScreens(state: HomeState, actions: HomeActions, start: Nav = Nav()) {
     var nav by rememberSaveable(stateSaver = Nav.Saver) { mutableStateOf(start) }
     val go = { n: Nav -> nav = n }
     val open = { p: Page -> nav = nav.open(p) }
@@ -63,20 +62,34 @@ fun HomeScreens(
     }
     BackHandler(nav.canGoBack) { nav = nav.back() }
     val server = nav.serverOf(state.servers)
+    // Both are kept here because the server leaves the state before it has answered, and with the last one its page
+    var forgetting by remember { mutableStateOf<Server?>(null) }
+    var notTold by rememberSaveable { mutableStateOf<String?>(null) }
+    val left by rememberUpdatedState(state.servers)
+    forgetting?.let { s ->
+        ForgetQuestion(s.name, { forgetting = null }) {
+            if (!actions.forget(s.id)) notTold = s.name
+            forgetting = null
+            if (left.none { it.id != s.id }) go(Nav())
+        }
+    }
     state.asked?.let { LinkQuestion(it, actions, go) }
     NovrinScaffold {
-        state.trouble?.let { TroublePane(it, actions.troubleIsRead) }
+        state.trouble?.let { TroublePane("Something on this phone", it, actions.troubleIsRead) }
+        notTold?.let {
+            TroublePane("$it still lists this phone", "This phone has forgotten the server, but could not tell it. Remove this phone with another app that is paired with $it.") { notTold = null }
+        }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val two = server != null && hasTwoColumns(maxWidth.value, LocalDensity.current.fontScale)
             Row {
                 if (two) Column(Modifier.width((280 * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)).dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(8.dp)) {
-                    Chooser(state.servers, server!!, { nav = nav.choose(it) }, { open(Page.Add) })
+                    Chooser(state.servers, server, { nav = nav.choose(it) }, { open(Page.Add) })
                     Page.entries.filter { it != Page.Add && it != Page.PairAgain }.forEach { SideRow(it, it == nav.page, server, open) }
                 }
                 Column(Modifier.weight(1f)) {
                     val page = nav.page
                     when {
-                        server == null && (page.isSection || page == Page.PairAgain) -> { TitleBar("Novrin Home", null) { open(Page.Settings) }; NoServer { open(Page.Add) } }
+                        server == null && page != Page.Add && page != Page.Settings -> { TitleBar("Novrin Home", null) { open(Page.Settings) }; NoServer { open(Page.Add) } }
                         page != Page.Overview || two -> TitleBar(page.title, if (nav.canGoBack && (!two || !page.isSection)) ({ nav = nav.back() }) else null, null)
                         else -> Row(Modifier.padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.Top) {
                             Column(Modifier.weight(1f)) { Chooser(state.servers, server!!, { nav = nav.choose(it) }, { open(Page.Add) }) }
@@ -85,7 +98,8 @@ fun HomeScreens(
                     }
                     if (page == Page.Add) AddServerPage(null, actions, open, go)
                     else if (page == Page.PairAgain) server?.let { key(it.id) { AddServerPage(it, actions, open, go) } }
-                    else if (!page.isSection) other(page, nav, go)
+                    else if (page == Page.Settings) SettingsPage(state, actions, nav, go) { forgetting = it }
+                    else if (page == Page.Devices) server?.let { key(it.id) { DevicesPage(it, actions, open) } }
                     // Another page or server starts at its own top
                     else if (server != null) key(page, server.id) { SectionPage(page, server, two, actions, open) }
                 }
@@ -147,9 +161,9 @@ private fun SideRow(page: Page, chosen: Boolean, server: Server, open: (Page) ->
 }
 
 @Composable
-private fun TroublePane(words: String, read: () -> Unit) = Box(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
+private fun TroublePane(title: String, words: String, read: () -> Unit) = Box(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
     Pane {
-        Line("Something on this phone", listOf(words), org.novrin.home.core.Level.Warning)
+        Line(title, listOf(words), org.novrin.home.core.Level.Warning)
         Chip("OK", read)
     }
 }
@@ -163,7 +177,3 @@ private fun NoServer(add: () -> Unit) = Scroll {
         Chip("Add a server", add)
     }
 }
-
-/** Holds the place of a page that is not built yet. */
-@Composable
-fun ComingPage(page: Page) = Scroll { Pane { Note("${page.title}: this page is not built yet.") } }

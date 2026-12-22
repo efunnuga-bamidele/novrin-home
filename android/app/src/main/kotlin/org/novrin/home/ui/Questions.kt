@@ -79,6 +79,12 @@ fun Question(title: String, text: String, yes: String, busy: String, close: () -
     }
 }
 
+@Composable
+fun ForgetQuestion(name: String, close: () -> Unit, forget: suspend () -> Unit) = Question(
+    "Forget $name?", "This phone then no longer sees the server or tells you about its alerts. To see it again, pair this phone again.",
+    "Forget", "Telling the server", close, forget,
+)
+
 /** A link wants this phone to pair. Any web page can open one, so nothing is asked of any server before a yes. */
 @Composable
 fun LinkQuestion(asked: Asked, actions: HomeActions, go: (Nav) -> Unit) = key(asked) {

@@ -3,6 +3,7 @@ package org.novrin.home.ui
 import java.io.File
 import org.novrin.home.core.History
 import org.novrin.home.core.HomeAlert
+import org.novrin.home.core.PairedApp
 import org.novrin.home.core.Problem
 import org.novrin.home.core.ServerAddress
 import org.novrin.home.core.Status
@@ -24,6 +25,12 @@ object Samples {
     /** A server that could measure next to nothing. */
     val unknown = Status.parse("""{"time":1766412000,"level":"unknown","disks":[{"id":"/","name":"System"}],"vpn":{"level":"unknown","devices":[{"name":"3 devices"}]},
         "backups":[{"id":"b","name":"Photos","level":"unknown","detail":"$WHY"}],"services":[{"id":"apps","name":"Apps of Novrin Server","kind":"app"}]}""")
+
+    val devices = listOf(
+        PairedApp("1", "Pixel 9", 1766000000.0, 1766412000.0, true),
+        PairedApp("2", "MacBook of the living room", 1766000000.0, 1766404800.0, false),
+        PairedApp("3", null, null, null, null),
+    )
 
     val good = Server("a", "novrin-server", ServerAddress.of("192.168.1.10", 8686)!!, Reach.Current, status, NOW, alerts, history)
     val loading = good.copy(reach = Reach.Loading, alerts = null, history = null)
