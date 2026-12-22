@@ -197,6 +197,13 @@ class AddServerTest {
         assertFalse(sees("novrinhome:"))
     }
 
+    @Test fun `text with a link anywhere in it does not outlive the screen`(): Unit {
+        show()
+        type("Address or link", "Pair here: ${LINK.replace("novrinhome", "NovrinHome")}")
+        restoring.emulateSavedInstanceStateRestore()
+        assertFalse(rule.onAllNodesWithText("novrinhome:", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
     // Again
 
     @Test fun `pair again knows the address and pairs with that server`(): Unit {
@@ -285,7 +292,8 @@ class AddServerTest {
 
     @Test fun `turning the phone does not build the screen again, and the scanner turns too`(): Unit {
         fun info(c: Class<*>) = app.packageManager.getActivityInfo(ComponentName(app, c), 0)
-        val kept = ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE or ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE or ActivityInfo.CONFIG_SCREEN_LAYOUT
+        val kept = ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE or ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE or ActivityInfo.CONFIG_SCREEN_LAYOUT or
+            ActivityInfo.CONFIG_UI_MODE or ActivityInfo.CONFIG_FONT_SCALE or ActivityInfo.CONFIG_DENSITY
         assertEquals(kept, info(MainActivity::class.java).configChanges and kept)
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, info(CaptureActivity::class.java).screenOrientation)
     }

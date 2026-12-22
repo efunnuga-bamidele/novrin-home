@@ -27,10 +27,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.NovrinHome"
         android:usesCleartextTraffic="false">
-        <!-- Turning the phone or resizing the window must not stop a pairing: Compose draws anew by itself. -->
+        <!-- Turning the phone, resizing the window, the dark theme or other letters must not close a question: Compose
+             draws anew by itself. Not locale and layoutDirection: words and numbers already drawn would stay as they were. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|fontScale|density"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">

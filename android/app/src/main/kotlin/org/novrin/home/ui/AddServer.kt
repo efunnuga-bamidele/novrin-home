@@ -45,8 +45,8 @@ import org.novrin.home.ui.look.*
 
 private val String.isLink get() = trim().startsWith("novrinhome:", ignoreCase = true)
 
-/** A link holds the code, and the code is never written down: only an address outlives the screen. */
-private val AddressSaver = Saver<String, String>(save = { t -> t.takeUnless { it.isLink } }, restore = { it })
+/** A link holds the code, and the code is never written down: only an address outlives the screen, and no text with a link anywhere in it. */
+private val AddressSaver = Saver<String, String>(save = { t -> t.takeUnless { it.contains("novrinhome:", ignoreCase = true) } }, restore = { it })
 
 /** Pairs with a server: another one, or [again] with one that this phone knows. */
 @Composable
