@@ -25,11 +25,15 @@ import UserNotifications
         #if DEBUG
         demo = e["NOVRIN_DEMO"]
         #endif
-        let isPretend = demo != nil || e["NOVRIN_DATA"]?.isEmpty == false || Bundle.main.bundleURL.pathExtension != "app"
+        var timing = Timing(), test: AppFolder?
+        #if DEBUG
+        if let f = SelfTest.folder { (timing, test) = (SelfTest.timing, AppFolder(url: f.appendingPathComponent("data"))) }
+        #endif
+        let isPretend = demo != nil || test != nil || e["NOVRIN_DATA"]?.isEmpty == false || Bundle.main.bundleURL.pathExtension != "app"
         around = Surroundings(isPretend: isPretend)
         // An example never touches the real list of servers
-        let folder = demo == nil ? AppFolder(app: "Novrin Home") : AppFolder(url: FileManager.default.temporaryDirectory.appendingPathComponent("novrin-home-demo-\(UUID().uuidString)"))
-        model = isPretend ? HomeModel(folder: folder, tokens: MemoryTokens(), notifier: pretendNotifier) : .standard()
+        let folder = test ?? (demo == nil ? AppFolder(app: "Novrin Home") : AppFolder(url: FileManager.default.temporaryDirectory.appendingPathComponent("novrin-home-demo-\(UUID().uuidString)")))
+        model = isPretend ? HomeModel(folder: folder, tokens: MemoryTokens(), notifier: pretendNotifier, timing: timing) : .standard()
         navigation = Navigation(model)
         #if DEBUG
         if let demo { do { try Demo.fill(model, from: demo); Demo.ask(navigation) } catch { print("BAD  the examples could not be read: \(error)") } }
@@ -47,6 +51,9 @@ import UserNotifications
         if Snapshot.runIfAsked(ProcessInfo.processInfo.environment["NOVRIN_PANEL"] == nil ? window : Snapshot.window(panel)) { return }
         #endif
         menuBar = MenuBar(model) { [unowned self] in panel } opened: { [unowned self] in panelIsOpen = $0 }
+        #if DEBUG
+        if SelfTest.runIfAsked(self) { return }
+        #endif
         let event = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = event?.eventID == kAEOpenApplication && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         if !atLogin || model.trouble != nil { showWindow() }
@@ -58,10 +65,15 @@ import UserNotifications
 
     /// Servers are asked more often while the window or the panel is open. Alerts only count as seen in the window.
     private func look() {
+        #if DEBUG
+        // Whether a window can be seen depends on the screen, which may be locked
+        if SelfTest.isRunning { return }
+        #endif
         navigation.windowIsSeen = windowIsSeen
         model.windowIsVisible = windowIsSeen || panelIsOpen
     }
 
+    var symbolWords: String { menuBar?.words ?? "" }
     var panel: PanelView {
         PanelView(model: model) { [unowned self] server in
             menuBar?.close()
@@ -72,6 +84,9 @@ import UserNotifications
 
     /// The Dock icon is there while the window is.
     func showWindow() {
+        #if DEBUG
+        if SelfTest.isRunning { return window.orderFrontRegardless() }
+        #endif
         NSApp.setActivationPolicy(.regular)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
