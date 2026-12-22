@@ -309,7 +309,44 @@ class HomeModelTest {
         assertEquals(1, model.state.value.servers.size)
     }
 
+    @Test fun `a server that answers with the same numbers for three minutes has stopped measuring`(): Unit = run {
+        visible()
+        val id = pair(home, "10.0.0.1")
+        wait(300)
+        assertEquals(Reach.Current, server(id).reach)
+        home.measuredAt = 1_000_500
+        wait(180)
+        assertEquals(Reach.Current, server(id).reach)
+        wait(20)
+        assertEquals(Reach.NotMeasuredSince(1_000_500.0), server(id).reach)
+        assertTrue(server(id).numbersAreOld)
+        assertTrue(server(id).sentence(START).startsWith("The server has not measured since "))
+        visible(false)
+        restart()
+        wait(200)
+        visible()
+        assertEquals(Reach.NotMeasuredSince(1_000_500.0), server(id).reach, "known at once after a restart")
+        home.measuredAt = null
+        wait(10)
+        assertEquals(Reach.Current, server(id).reach)
+    }
+
     // Alerts
+
+    @Test fun `a server that was put back tells its open alerts that were not seen`(): Unit = run {
+        model.setAlerts(true)
+        home.alerts = listOf(40)
+        val id = pair(home, "10.0.0.1")
+        model.checkAlerts()
+        home.alerts = listOf(12, 11)
+        home.seen = 11
+        repeat(2) { model.checkAlerts() }
+        assertEquals(listOf("Alert 12"), told)
+        assertEquals(12L, phone.store().last(id).highestAlert)
+        home.alerts = listOf(13, 12, 11)
+        model.checkAlerts()
+        assertEquals(listOf("Alert 12", "Alert 13"), told)
+    }
 
     @Test fun `the first pairing is silent and each alert is told once, by the screens or the job`(): Unit = run {
         model.setAlerts(true)

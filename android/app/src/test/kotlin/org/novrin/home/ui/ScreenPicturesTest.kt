@@ -28,6 +28,7 @@ class ScreenPicturesTest {
         draw("loading", Samples.loading)
         draw("never", HomeState(listOf(Samples.never, Samples.good)))
         draw("gone", Samples.gone)
+        draw("not-measured", Samples.good.copy(reach = org.novrin.home.model.Reach.NotMeasuredSince(Samples.status.time)))
         draw("pair-again", Samples.pairAgain)
         draw("other-certificate", Samples.other)
     }

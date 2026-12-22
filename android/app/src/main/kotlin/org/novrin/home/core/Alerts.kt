@@ -9,8 +9,8 @@ object AlertRules {
     /** [known] is the highest alert seen so far, null right after pairing: what was there before is not news. */
     fun news(known: Long?, list: List<HomeAlert>): Outcome {
         val top = list.maxOfOrNull { it.id } ?: 0
-        // Lower than before: the server began to count again, so these are not news either
-        return Outcome(top, if (known == null || top < known) emptyList() else list.filter { it.id > known && it.isOpen }.sortedByDescending { it.id })
+        // Lower than before: the server's list began anew or was put back, so only "seen" says which of these are news
+        return Outcome(top, if (known == null) emptyList() else list.filter { it.isOpen && if (top < known) it.seen == false else it.id > known }.sortedByDescending { it.id })
     }
 
     /** One for each, or one for all when there are more than three. */

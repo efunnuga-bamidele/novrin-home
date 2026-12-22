@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 import org.novrin.home.core.Level
 import org.novrin.home.core.Problem
 import org.novrin.home.core.Status
+import org.novrin.home.core.troubles
 import org.novrin.home.model.HomeState
 import org.novrin.home.model.Reach
 import org.novrin.home.model.Server
@@ -107,6 +108,38 @@ class ScreensTest {
         show(HomeState(listOf(Samples.blank)), Nav("a", listOf(Page.Backups)))
         assertTrue(sees(Samples.WHY))
         assertTrue(sees("Last good one: Not known"))
+    }
+
+    @Test fun `no backup yet is not the same as not known`(): Unit {
+        fun server(level: String) = Samples.good.copy(status = Status.parse("""{"time":1000,"backups":[{"id":"b","name":"Photos","last_ok":null,"level":"$level"}]}"""))
+        for (level in listOf("warning", "critical")) {
+            assertEquals("Photos: No backup yet", server(level).summary(Page.Backups))
+            assertEquals("No backup yet", server(level).status!!.troubles.single().detail)
+        }
+        assertEquals("Photos: Not known", server("unknown").summary(Page.Backups))
+        show(HomeState(listOf(server("critical"))), Nav("a", listOf(Page.Backups)))
+        assertTrue(sees("No backup yet"))
+        assertFalse(sees("Last good one"))
+    }
+
+    @Test fun `devices of a VPN that is not on are not shown as ready`(): Unit {
+        fun server(enabled: String) = Samples.good.copy(status = Status.parse("""{"time":1000,"vpn":{"available":true,"enabled":$enabled,"devices":[{"name":"Phone","online":false}]}}"""))
+        show(HomeState(listOf(server("false"))), Nav("a", listOf(Page.Vpn)))
+        assertTrue(sees("The VPN is off, so none of these devices can connect."))
+        state = HomeState(listOf(server("null")))
+        rule.waitForIdle()
+        assertTrue(sees("It is not known whether the VPN is on"))
+        state = HomeState(listOf(server("true")))
+        rule.waitForIdle()
+        assertFalse(sees("these devices"))
+    }
+
+    @Test fun `alerts are still marked while the server does not measure`(): Unit {
+        val stuck = Samples.good.copy(reach = Reach.NotMeasuredSince(Samples.status.time))
+        show(HomeState(listOf(stuck)), Nav("a", listOf(Page.Alerts)))
+        assertTrue(sees("The server has not measured since"))
+        assertEquals(listOf("a"), marked)
+        assertEquals("Another server needs a look", othersWords(listOf(Samples.good, stuck.copy(id = "c")), Samples.good))
     }
 
     // Graphs

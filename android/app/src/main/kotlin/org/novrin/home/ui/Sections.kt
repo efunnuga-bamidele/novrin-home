@@ -138,7 +138,7 @@ private fun Details(page: Page, server: Server, s: org.novrin.home.core.Status, 
     }
     Page.Vpn -> {
         val vpn = s.vpn
-        Pane { Line("VPN", emptyList(), vpn?.level ?: Level.Unknown, vpn?.word ?: Words.UNKNOWN) }
+        Pane { Line("VPN", emptyList(), vpn?.level ?: Level.Unknown, vpn?.word ?: Words.UNKNOWN); vpn?.devicesNote?.let { Note(it) } }
         if (vpn != null && (vpn.available != false || vpn.devices.isNotEmpty())) Rows(vpn.devices, "No devices are set up for the VPN.") { d ->
             Line(d.name, listOf("Last seen: ${s.ago(d.lastSeen)}"), if (d.online == true) Level.Ok else Level.Unknown, d.word, if (d.online == false) Glyph.Close else (if (d.online == true) Level.Ok else Level.Unknown).glyph)
         }
@@ -146,7 +146,7 @@ private fun Details(page: Page, server: Server, s: org.novrin.home.core.Status, 
     }
     else -> Rows(s.backups, "No backups are set up on this server.") { b ->
         Line(b.title, listOfNotNull(
-            b.detail, "Last good one: ${b.lastOk?.let { "${s.ago(it)}, ${Words.moment(it)}" } ?: Words.UNKNOWN}",
+            b.detail, if (b.isMissing) NO_BACKUP else "Last good one: ${b.lastOk?.let { "${s.ago(it)}, ${Words.moment(it)}" } ?: Words.UNKNOWN}",
             if (b.targets.isEmpty()) null else "Kept on: ${b.targets.joinToString()}", b.maxAge?.let { "Expected at least every ${Words.duration(it)}" },
         ), b.level)
     }
@@ -161,7 +161,7 @@ private fun <T> Rows(all: List<T>, none: String, row: @Composable (T) -> Unit) {
 @Composable
 private fun Graphs(server: Server, actions: HomeActions, kinds: List<GraphKind>) {
     val owner = LocalLifecycleOwner.current
-    val current = server.reach == Reach.Current
+    val current = server.answers
     var problem by remember(server.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(server.id, current, owner) {
         if (current) owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -183,8 +183,8 @@ private fun Alerts(server: Server, actions: HomeActions) {
     // Stay "new" for as long as the page is open
     var new by remember(server.id) { mutableStateOf(emptySet<Long>()) }
     var problem by remember(server.id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(server.id, unseen, server.reach == Reach.Current, owner) {
-        if (unseen.isEmpty() || server.reach != Reach.Current) return@LaunchedEffect
+    LaunchedEffect(server.id, unseen, server.answers, owner) {
+        if (unseen.isEmpty() || !server.answers) return@LaunchedEffect
         // Not while the app is behind another one or the phone is locked: nobody saw them then
         owner.lifecycle.withResumed { new = new + unseen }
         problem = try { actions.markSeen(server.id); null } catch (p: Problem) { p.text }

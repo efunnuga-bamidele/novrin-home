@@ -64,6 +64,8 @@ class HomeModel(
         const val EVERY_MILLIS = 10_000L
         /** Numbers older than this are not shown as current when the app is opened again. */
         const val LONG_AWAY_MILLIS = 30_000L
+        /** A server that answers for this long with the same numbers has stopped measuring. */
+        const val STUCK_MILLIS = 180_000L
     }
 
     /** One pairing. Pairing again makes a new one, so an answer still on its way to the old one is dropped. */
@@ -72,6 +74,8 @@ class HomeModel(
         /** Held while the server is asked about its state or alerts: an older list must never be taken after a newer one. */
         val turn = Mutex()
         @Volatile var client: Client? = null
+        /** The server's own time and when it was first seen, by this phone's clock. */
+        var measured = last.status?.let { s -> last.reached?.let { s.time to it } }
         var closed = false
         var loop: Job? = null
         fun close() { closed = true; loop?.cancel() }
@@ -254,9 +258,13 @@ class HomeModel(
             val status = client(k).status()
             ifKept(k) {
                 worksAgain(k)
+                val before = k.measured
+                // The second: this phone's clock was put back
+                val since = if (before == null || before.first != status.time || before.second > now()) now() else before.second
+                k.measured = status.time to since
                 k.last = k.last.copy(status = status, reached = now())
                 store.remember(k.id, k.last)
-                change(k.id) { copy(name = status.serverName ?: name, reach = Reach.Current, status = status, reached = k.last.reached) }
+                change(k.id) { copy(name = status.serverName ?: name, reach = if (now() - since > STUCK_MILLIS) Reach.NotMeasuredSince(status.time) else Reach.Current, status = status, reached = k.last.reached) }
             }
             val alerts = try { client(k).alerts() } catch (_: Problem) { null }
             if (alerts != null) take(k, alerts)

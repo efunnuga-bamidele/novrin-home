@@ -17,6 +17,8 @@ sealed interface Reach {
     data class NeverReached(val problem: Problem) : Reach
     /** [at] is by this phone's clock, in milliseconds. */
     data class NotReachedSince(val at: Long, val problem: Problem) : Reach
+    /** It answers, but its numbers stay those of [time], by its own clock and in seconds. */
+    data class NotMeasuredSince(val time: Double) : Reach
     data object PairAgain : Reach
     data object OtherCertificate : Reach
 }
@@ -37,6 +39,8 @@ data class Server(
     val devices: List<PairedApp>? = null,
 ) {
     val numbersAreOld get() = reach != Reach.Current
+    /** Its alerts and graphs can be asked for, also when it no longer measures. */
+    val answers get() = reach == Reach.Current || reach is Reach.NotMeasuredSince
     val unseen: Long get() = alerts?.count { it.seen == false }?.toLong() ?: status?.alerts?.unseen ?: 0
 
     fun sentence(now: Long): String = when (reach) {
@@ -44,6 +48,7 @@ data class Server(
         Reach.Current -> status?.sentence.orEmpty()
         is Reach.NeverReached -> reach.problem.text
         is Reach.NotReachedSince -> Words.notReachedSince(reach.at, now)
+        is Reach.NotMeasuredSince -> Words.notMeasuredSince(reach.time, now)
         Reach.PairAgain -> Problem.TokenRefused.text
         Reach.OtherCertificate -> Problem.OtherCertificate.text
     }

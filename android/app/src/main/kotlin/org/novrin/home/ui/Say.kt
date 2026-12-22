@@ -1,6 +1,9 @@
 package org.novrin.home.ui
 
 import org.novrin.home.core.Backup
+import org.novrin.home.core.NO_BACKUP
+import org.novrin.home.core.Vpn
+import org.novrin.home.core.isMissing
 import org.novrin.home.core.Disk
 import org.novrin.home.core.Level
 import org.novrin.home.core.Service
@@ -31,7 +34,7 @@ fun worst(levels: List<Level>): Level? = levels.filter { it.needsAttention }.max
 val Server.level: Level? get() = when (reach) {
     Reach.Loading -> null
     Reach.Current -> status?.let { s -> worst(s.troubles.map { it.level } + s.level) } ?: Level.Unknown
-    is Reach.NeverReached, is Reach.NotReachedSince -> Level.Unknown
+    is Reach.NeverReached, is Reach.NotReachedSince, is Reach.NotMeasuredSince -> Level.Unknown
     Reach.PairAgain, Reach.OtherCertificate -> Level.Warning
 }
 
@@ -43,14 +46,22 @@ fun Server.reachWords(now: Long): Pair<String, List<String>>? {
         Reach.Loading -> sentence(now) to listOfNotNull(old)
         is Reach.NeverReached -> "Never reached yet" to listOfNotNull(r.problem.text, old)
         is Reach.NotReachedSince -> sentence(now) to listOfNotNull(r.problem.text, if (old == null) null else "The numbers below are from then.")
+        is Reach.NotMeasuredSince -> sentence(now) to listOf("It answers, but always with the same numbers. The numbers below are from then.")
         Reach.PairAgain -> "Pair again" to listOfNotNull(sentence(now), old)
         Reach.OtherCertificate -> "Another certificate" to listOfNotNull(sentence(now), "If the server was set up anew, pair again. If not, something else answers at its address.", old)
     }
 }
 
+/** Said above the devices of a VPN that is not known to be on: they look ready to connect otherwise. */
+val Vpn.devicesNote: String? get() = when {
+    devices.isEmpty() || (enabled == true && available != false) -> null
+    enabled == null && available != false -> "It is not known whether the VPN is on, so these devices may not be able to connect."
+    else -> "The VPN is off, so none of these devices can connect."
+}
+
 /** Said beside the chosen server, so that trouble elsewhere is not missed. */
 fun othersWords(all: List<Server>, chosen: Server): String? {
-    val n = all.count { it.id != chosen.id && (it.level?.needsAttention == true || it.reach is Reach.NeverReached || it.reach is Reach.NotReachedSince) }
+    val n = all.count { it.id != chosen.id && (it.level?.needsAttention == true || it.reach is Reach.NeverReached || it.reach is Reach.NotReachedSince || it.reach is Reach.NotMeasuredSince) }
     return when (n) { 0 -> null; 1 -> "Another server needs a look"; else -> "$n other servers need a look" }
 }
 
@@ -76,7 +87,7 @@ fun Server.summary(page: Page): String {
 private fun Status.summary(page: Page): String = when (page) {
     Page.Disks -> some(disks.map { "${it.title}: ${it.usedWords}" }, "No disks were found")
     Page.Temperatures -> mainTemperature?.let { "${it.name ?: it.id}: ${Words.celsius(it.celsius)}" } ?: "No sensors were found"
-    Page.Backups -> some(backups.map { "${it.title}: ${ago(it.lastOk)}" }, "No backups are set up")
+    Page.Backups -> some(backups.map { "${it.title}: ${if (it.isMissing) NO_BACKUP else ago(it.lastOk)}" }, "No backups are set up")
     Page.Services -> if (services.isEmpty()) "None are watched" else services.groupingBy { it.running }.eachCount().let { n ->
         listOfNotNull(n[false]?.let { "$it not running" }, n[true]?.let { "$it running" }, n[null]?.let { "$it not known" }).joinToString()
     }

@@ -44,7 +44,7 @@ class FakeServer(var name: String, letter: Char, val code: String = "7K3QMX9T2B"
         }
         if (token !in tokens) throw Problem.TokenRefused
         return when (path.substringBefore('?')) {
-            "status" -> """{"time":1000000,"server_name":"$name","level":"ok"}"""
+            "status" -> """{"time":$time,"server_name":"$name","level":"ok"}"""
             "alerts" -> alerts.joinToString(",", """{"alerts":[""", "]}") { """{"id":$it,"title":"Alert $it","started":1,"ended":null,"seen":${it <= seen}}""" }
             "alerts/seen" -> { seen = body!!.whole("up_to")!!; "{}" }
             "history" -> """{"step_seconds":300,"points":[{"time":1,"cpu":2}]}"""
@@ -55,6 +55,9 @@ class FakeServer(var name: String, letter: Char, val code: String = "7K3QMX9T2B"
         }
     }
     var seen = 0L
+    /** Null: it measures anew for every answer. */
+    var measuredAt: Long? = null
+    private val time get() = measuredAt ?: (1_000_000L + asked.size)
     var devices = listOf("a", "b")
 
     private fun hmac(key: String, message: String) = Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(key.toByteArray(), "HmacSHA256")); doFinal(message.toByteArray()) }.hex()

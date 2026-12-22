@@ -38,10 +38,14 @@ object Words {
     fun moment(time: Double?) = time?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date((it.coerceIn(0.0, 1e11) * 1000).toLong())) } ?: UNKNOWN
 
     /** "Not reached since 14:02", with the day when it was not today. Both by this phone's clock, in milliseconds. */
-    fun notReachedSince(then: Long, now: Long): String {
+    fun notReachedSince(then: Long, now: Long) = "Not reached since " + clock(then, now)
+    /** [time] is by the server's clock, in seconds. */
+    fun notMeasuredSince(time: Double, now: Long) = "The server has not measured since " + clock((time.coerceIn(0.0, 1e11) * 1000).toLong(), now)
+
+    private fun clock(then: Long, now: Long): String {
         fun day(t: Long) = Calendar.getInstance().run { timeInMillis = t; get(Calendar.YEAR) to get(Calendar.DAY_OF_YEAR) }
         val format = if (day(then) == day(now)) DateFormat.getTimeInstance(DateFormat.SHORT) else DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-        return "Not reached since " + format.format(Date(then))
+        return format.format(Date(then))
     }
 }
 
@@ -56,6 +60,10 @@ val Service.word get() = when (running) {
 val Vpn.word get() = if (available == false) "This server has no VPN" else when (enabled) { true -> "The VPN is on"; false -> "The VPN is off"; null -> Words.UNKNOWN }
 val Vpn.connected get() = devices.count { it.online == true }
 
+const val NO_BACKUP = "No backup yet"
+/** The server knows that there is none, which is more than not knowing when the last one was. */
+val Backup.isMissing get() = lastOk == null && level.needsAttention
+
 /** One thing the server says needs attention; [section] is the part of the app that tells more. */
 data class Trouble(val level: Level, val title: String, val detail: String, val section: Section)
 enum class Section { Home, Disks, Temperatures, Services, Vpn, Backups }
@@ -68,7 +76,7 @@ val Status.troubles: List<Trouble> get() = buildList {
     temperatures.forEach { add(Trouble(it.level, it.name ?: it.id, Words.celsius(it.celsius), Section.Temperatures)) }
     services.forEach { add(Trouble(it.level, it.name ?: it.id, it.word, Section.Services)) }
     vpn?.let { add(Trouble(it.level, "VPN", it.word, Section.Vpn)) }
-    backups.forEach { add(Trouble(it.level, it.name ?: it.id, "Last good backup: ${ago(it.lastOk)}", Section.Backups)) }
+    backups.forEach { add(Trouble(it.level, it.name ?: it.id, if (it.isMissing) NO_BACKUP else "Last good backup: ${ago(it.lastOk)}", Section.Backups)) }
     updates?.let { add(Trouble(it.level, "Updates", "Next: ${it.nextRun ?: Words.UNKNOWN}", Section.Home)) }
 }.filter { it.level.needsAttention }.sortedByDescending { it.level.rank }
 

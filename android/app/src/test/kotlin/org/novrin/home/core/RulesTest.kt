@@ -42,7 +42,7 @@ class RulesTest {
         val s = Status.parse("""{"time":1000000,"level":"critical","cpu":{"level":"warning"},"memory":{"level":"warning"},"vpn":{"enabled":false,"level":"warning"},"updates":{"level":"warning"},"disks":[{"id":"/","level":"warning"},{"id":"/a","level":"ok"}],"temperatures":[{"id":"t","level":"warning"}],"backups":[{"id":"b","level":"warning"}],"services":[{"id":"s","running":false,"level":"critical"},{"id":"u","level":"unknown"}]}""")
         assertEquals("8 things need attention", s.sentence)
         assertEquals(Trouble(Level.Critical, "s", "Stopped", Section.Services), s.troubles.first())
-        assertTrue(s.troubles.map { it.detail }.containsAll(listOf("Last good backup: Not known", "The VPN is off")))
+        assertTrue(s.troubles.map { it.detail }.containsAll(listOf("No backup yet", "The VPN is off")))
     }
 
     @Test fun `alerts that were there before pairing are not news`() = assertEquals(AlertRules.Outcome(18, emptyList()), AlertRules.news(null, listOf(alert(18))))
@@ -53,8 +53,8 @@ class RulesTest {
         assertEquals(emptyList<HomeAlert>(), AlertRules.news(news.highest, listOf(alert(20))).toTell)
     }
 
-    @Test fun `ids that start again lower are taken over silently`() {
-        assertEquals(AlertRules.Outcome(2, emptyList()), AlertRules.news(20, listOf(alert(2), alert(1))))
+    @Test fun `of ids that start again lower only those not seen are told`() {
+        assertEquals(AlertRules.Outcome(3, listOf(alert(2))), AlertRules.news(20, listOf(alert(3, open = false), alert(2), alert(1).copy(seen = true))))
         assertEquals(listOf(1L), AlertRules.news(AlertRules.news(20, emptyList()).highest, listOf(alert(1))).toTell.map { it.id })
     }
 
