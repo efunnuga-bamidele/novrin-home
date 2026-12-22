@@ -56,9 +56,8 @@ def run(args, timeout=10, text_in=None):
     return None
 
 
-def run_json(args, timeout=10):
-    """Like run(), for programs that print JSON. None when it is not JSON."""
-    text = run(args, timeout)
+def as_json(text):
+    """None when it is not JSON."""
     try:
         return None if text is None else json.loads(text)
     except (ValueError, RecursionError):

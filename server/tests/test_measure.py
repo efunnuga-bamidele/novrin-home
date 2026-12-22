@@ -1,10 +1,11 @@
 import json
 import os
+import subprocess
 import time
 import types
 from unittest import mock
 
-from helpers import Case, config, fixture
+from helpers import SERVER, Case, config, fixture
 from novrin_home import linux, measure, programs
 from novrin_home.monitor import compose
 from test_server import shape
@@ -154,6 +155,25 @@ class Programs(Case):
                 self.assertEqual((slow["backups"][0]["last_ok"], slow["backups"][0]["level"]), (None, "unknown"))
         self.program("novrin-server", "echo '%s'" % never)
         self.assertEqual(self.slow()[0]["backups"][0]["level"], "warning")   # set up and never ran
+
+    def test_the_helper_asks_for_the_server(self):
+        """As a normal user novrin-server says less; the helper's answers count while they are fresh."""
+        place = os.path.join(self.temp, "root", "run", "novrin-home-ask")
+        os.makedirs(place)
+        self.set_env("NOVRIN_HOME_ROOT", os.path.join(self.temp, "root"))
+        self.program("novrin-server", GOOD)
+        subprocess.run([os.path.join(SERVER, "novrin-home-ask"), place], check=True, env=dict(os.environ))
+        self.assertEqual(sorted(os.listdir(place)), ["list", "overview", "vpn"])
+        self.program("novrin-server", 'case "$1 $2" in "vpn status") echo enabled=yes; echo devices=3;; '
+                     '"overview --json") echo \'{"backup":{"targets":null,"last_ok":%d,"stale":false}}\';; esac' % time.time())
+        slow, _ = self.slow()
+        self.assertEqual(([d["name"] for d in slow["vpn"]["devices"]], len(slow["services"]), slow["backups"][0]["targets"]),
+                         (["Phone", "My.tab", "Laptop"], 3, ["usb"]))
+        for name in os.listdir(place):
+            os.utime(os.path.join(place, name), (time.time() - 600,) * 2)
+        slow, _ = self.slow()
+        self.assertEqual((slow["vpn"]["enabled"], slow["vpn"]["devices"]), (True, []))
+        self.assertEqual((slow["backups"][0]["targets"], slow["backups"][0]["level"]), ([], "ok"))   # known without targets
 
     def test_known_apps_stay_when_the_answer_fails(self):
         self.program("novrin-server", GOOD)

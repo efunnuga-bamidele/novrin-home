@@ -30,7 +30,8 @@ umask 022
 mkdir -p "${dest}${prefix}/bin" "${dest}${prefix}/lib/novrin-home/novrin_home" "${dest}${prefix}/share/novrin-home" "${dest}/etc/systemd/system"
 cp "${here}"/novrin_home/*.py "${dest}${prefix}/lib/novrin-home/novrin_home/"
 cp "${here}/novrin-home-server" "${dest}${prefix}/bin/novrin-home-server"
-chmod 755 "${dest}${prefix}/bin/novrin-home-server"
+cp "${here}/novrin-home-ask" "${dest}${prefix}/bin/novrin-home-ask"
+chmod 755 "${dest}${prefix}/bin/novrin-home-server" "${dest}${prefix}/bin/novrin-home-ask"
 if [[ -f "${here}/../web/index.html" ]]; then
     rm -rf "${dest}${prefix}/share/novrin-home/web"
     cp -R "${here}/../web" "${dest}${prefix}/share/novrin-home/web"
@@ -40,6 +41,8 @@ fi
 
 unit="${dest}/etc/systemd/system/novrin-home-server.service"
 sed "s|^ExecStart=/usr/bin/|ExecStart=${prefix}/bin/|" "${here}/novrin-home-server.service" > "${unit}"
+sed "s|^ExecStart=/usr/bin/|ExecStart=${prefix}/bin/|" "${here}/novrin-home-ask.service" > "${dest}/etc/systemd/system/novrin-home-ask.service"
+cp "${here}/novrin-home-ask.timer" "${dest}/etc/systemd/system/novrin-home-ask.timer"
 if [[ -n "${user}" ]]; then
     echo "The server will run as ${user}."
     mkdir -p "${unit}.d"
@@ -57,6 +60,11 @@ echo "Starting the server, now and with every start of the computer ..."
 systemctl daemon-reload
 systemctl enable novrin-home-server.service
 systemctl restart novrin-home-server.service
+if command -v novrin-server >/dev/null; then
+    echo "Novrin Server is here: a small helper asks it once a minute for VPN devices, apps and backups."
+    systemctl enable novrin-home-ask.timer
+    systemctl restart novrin-home-ask.timer
+fi
 
 if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
     echo

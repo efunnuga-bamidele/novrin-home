@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 
 from . import linux
-from .programs import bounded, run, run_json
+from .programs import bounded, run, as_json
 
 ORDER = {"unknown": 0, "ok": 0, "warning": 1, "critical": 2}
 VPN_ONLINE = 180
@@ -21,6 +21,18 @@ if sys.platform == "darwin" and "NOVRIN_HOME_ROOT" not in os.environ:
     from . import mac as system
 else:
     system = linux
+
+
+def ask_novrin(*question):
+    """What novrin-home-ask wrote down as the administrator in the last 3 minutes, else what we are told ourselves."""
+    path = linux.root("/run/novrin-home-ask/" + question[0])
+    try:
+        if 0 <= time.time() - os.stat(path).st_mtime < 180:
+            with open(path, encoding="utf-8", errors="replace") as file:
+                return file.read(1 << 20)
+    except OSError:
+        pass
+    return run(["novrin-server", *question], 15)
 
 
 def level(value, warning, critical):
@@ -115,7 +127,7 @@ class Measurer:
     def slow(self):
         now = int(time.time())
         apps, apps_known = self.apps()
-        overview = run_json(["novrin-server", "overview", "--json"], 15)
+        overview = as_json(ask_novrin("overview", "--json"))
         overview = overview if isinstance(overview, dict) else {}
         updates = overview.get("autoupdate")
         next_run = updates.get("next_run") if isinstance(updates, dict) else None
@@ -131,7 +143,7 @@ class Measurer:
     def apps(self):
         if not has_novrin_server():
             return [], True
-        answer = run_json(["novrin-server", "list", "--json"], 15)
+        answer = as_json(ask_novrin("list", "--json"))
         if isinstance(answer, dict):
             answer = answer.get("apps")
         if not isinstance(answer, list):
@@ -197,7 +209,7 @@ class Measurer:
     def vpn(self, now):
         if not has_novrin_server():
             return {"available": False, "enabled": None, "level": "unknown", "devices": []}
-        text = run(["novrin-server", "vpn", "status"], 15) or ""
+        text = ask_novrin("vpn", "status") or ""
         values = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
         enabled = {"yes": True, "true": True, "1": True, "no": False, "false": False, "0": False}.get(
             values.get("enabled", "").strip())
@@ -218,8 +230,9 @@ class Measurer:
             row = {"id": "novrin-server", "name": self.name("novrin-server", "Novrin Server backup"), "targets": [],
                    "last_ok": None, "max_age": NOVRIN_BACKUP_MAX_AGE, "level": "unknown"}
             targets = own.get("targets") if isinstance(own, dict) else None
-            if isinstance(targets, list):
-                row["targets"] = [t for t in targets if isinstance(t, str)]
+            # Without the administrator's rights the targets are null, but the time of the last good one is there
+            if isinstance(targets, list) or (isinstance(own, dict) and whole(own.get("last_ok"))):
+                row["targets"] = [t for t in targets or [] if isinstance(t, str)]
                 row["last_ok"] = whole(own.get("last_ok"))
                 if row["last_ok"] is not None or own.get("last_ok") in (None, 0):
                     row["level"] = backup_level(row["last_ok"], row["max_age"], now)

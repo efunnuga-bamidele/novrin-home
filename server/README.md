@@ -16,8 +16,10 @@ sudo novrin-home-server pair
 The installer says what it does. When a firewall is on, it prints the command that opens port 8686; it does not run it.
 `sudo ./uninstall.sh` removes the program again, and with `--all` also settings, paired devices and history.
 
-`novrin-server` may only answer the user who set it up. If your apps, VPN devices or backups show "Not known", install with
-`sudo ./install.sh --as NAME`, with the name of that user.
+`novrin-server` tells only the administrator which VPN devices there are. So the installer adds a small helper,
+`novrin-home-ask`, that asks it three fixed questions once a minute and writes the answers down for the Home server. The
+server itself never gets the administrator's rights. Other users of this computer can read the names of the VPN devices
+and when they were last seen, but no keys.
 
 ## Try it, or use it on a Mac
 

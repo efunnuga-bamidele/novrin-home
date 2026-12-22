@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Asks novrin-server three fixed questions as the administrator and leaves the answers in /run/novrin-home-ask.
+# novrin-server names the VPN devices, and says where backups go, only to the administrator, and the Home server is
+# not one: it can only read these answers. They hold names and times, no keys. Takes no input from anybody.
+set -uo pipefail
+umask 022
+place="${1:-/run/novrin-home-ask}"
+command -v novrin-server >/dev/null || exit 0
+ask() {  # ask FILE QUESTION...
+    local file="$1"; shift
+    if timeout 20 novrin-server "$@" > "${place}/.${file}" 2>/dev/null; then
+        mv -f "${place}/.${file}" "${place}/${file}"
+    else
+        rm -f "${place}/.${file}"
+    fi
+}
+ask vpn vpn status
+ask list list --json
+ask overview overview --json
+exit 0

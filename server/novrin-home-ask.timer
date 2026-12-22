@@ -1,0 +1,10 @@
+[Unit]
+Description=Asks Novrin Server once a minute, for Novrin Home
+
+[Timer]
+OnActiveSec=5
+OnUnitInactiveSec=50
+AccuracySec=10
+
+[Install]
+WantedBy=timers.target
